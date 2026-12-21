@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>عملي 2: المحاكاة اليدوية</title>
+<meta name="description" content="خوارزمية Hand Simulation، المساحة تحت Q(t) و B(t)، الصندوق الشهير (System State، Clock، Event List، Statistical Counters)، المقاييس q̂ و û و d̂، والمحاكاة بمخدمين.">
+<meta property="og:title" content="عملي 2: المحاكاة اليدوية">
+<meta property="og:description" content="خوارزمية Hand Simulation، المساحة تحت Q(t) و B(t)، الصندوق الشهير (System State، Clock، Event List، Statistical Counters)، المقاييس q̂ و û و d̂، والمحاكاة بمخدمين.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Crect%20width%3D'32'%20height%3D'32'%20rx%3D'6'%20fill%3D'%231F5FA8'%2F%3E%3Ccircle%20cx%3D'7'%20cy%3D'16'%20r%3D'3'%20fill%3D'%23fff'%2F%3E%3Ccircle%20cx%3D'14'%20cy%3D'16'%20r%3D'3'%20fill%3D'%23fff'%2F%3E%3Crect%20x%3D'19'%20y%3D'9'%20width%3D'9'%20height%3D'14'%20rx%3D'2'%20fill%3D'none'%20stroke%3D'%23fff'%20stroke-width%3D'2.2'%2F%3E%3C%2Fsvg%3E">
+<script>(function(){try{var q=new URLSearchParams(location.search).get('theme');var p=q||localStorage.getItem('study:theme')||'auto';var d=p==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p;document.documentElement.dataset.theme=d;document.documentElement.dataset.pref=p;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ================= TOKENS ================= */
+:root{
+  --bg:#EEF2F0; --surface:#FAFCFB; --surface-2:#E3E9E6; --line:#CBD4D0; --ctl:#7C8984;
+  --text:#14201B; --muted:#4F5E58;
+  --accent:#0B6B60; --accent-soft:#D6EEE9; --on-accent:#FFFFFF;
+  --tok:#1F4FB5; --tok-soft:#E1E9FB; --dat:#B3261E; --dat-soft:#FBE4E1; --hs:#6A3BB0; --hs-soft:#ECE3FA;
+  --ok:#1B6E45; --ok-soft:#DCF0E4; --bad:#B3261E; --bad-soft:#FBE4E1; --memo:#5E4700; --memo-soft:#FAEFC4;
+  --shadow:0 12px 36px rgb(10 24 18/.18); --grid:rgb(20 32 27/.05);
+  --r-ctl:6px; --r-card:10px; --ease:cubic-bezier(.2,.7,.2,1);
+  --f-body:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif; --f-head:"Readex Pro","IBM Plex Sans Arabic","Segoe UI",sans-serif; --f-mono:"IBM Plex Mono",Consolas,monospace;
+}
+[data-theme=dark]{
+  --bg:#111514; --surface:#181D1B; --surface-2:#212826; --line:#303936; --ctl:#6C7A75;
+  --text:#E3E9E6; --muted:#9BA9A3;
+  --accent:#5CC7B6; --accent-soft:#143029; --on-accent:#06201B;
+  --tok:#93B2FF; --tok-soft:#1B2643; --dat:#FF8F86; --dat-soft:#3B1D1A; --hs:#C6A6FF; --hs-soft:#2A2042;
+  --ok:#6FD6A0; --ok-soft:#14301F; --bad:#FF8F86; --bad-soft:#3B1D1A; --memo:#E8C95E; --memo-soft:#33290E;
+  --shadow:0 12px 36px rgb(0 0 0/.55); --grid:rgb(255 255 255/.035);
+}
+/* ================= BASE ================= */
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.9 var(--f-body);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;}
+h1,h2,h3{font-family:var(--f-head);line-height:1.4;margin:0}
+h2{font-size:28px;font-weight:600}
+h3{font-size:19px;font-weight:600;margin:32px 0 10px}
+p{margin:8px 0}
+a{color:var(--accent)}
+.en{direction:ltr;unicode-bidi:isolate}
+.mono,code{font-family:var(--f-mono);direction:ltr;unicode-bidi:isolate;font-size:.9em}
+td.mono,code,.prose .mono{white-space:nowrap}
+td.en:not(.c),td.mono:not(.c){text-align:right}
+@media(max-width:500px){.tw td,.tw th{padding-inline:8px} td code,td.mono:not(.c){white-space:normal}}
+.muted{color:var(--muted)} .small{font-size:14px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+::selection{background:var(--accent-soft)}
+
+/* ================= SHELL ================= */
+.shell{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow:auto;background:var(--surface-2);border-inline-start:1px solid var(--line);padding:22px 16px 40px}
+.side .brand{font-family:var(--f-head);font-size:19px;font-weight:600;line-height:1.45}
+.side .course{font-size:13.5px;color:var(--muted);margin-bottom:16px}
+.meter{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface)}
+.meter svg{flex:none}
+.meter b{font-family:var(--f-mono);font-size:15px}
+.meter .muted{font-size:13px;line-height:1.5}
+.navgrp{font-size:13px;color:var(--muted);margin:16px 8px 4px;font-weight:600}
+.navlink{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;padding:5px 8px;border-radius:var(--r-ctl);font-size:15px;line-height:1.6}
+.navlink:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
+.navlink.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.navlink .st{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ctl);flex:none;position:relative}
+.navlink.visited .st{border-color:var(--accent)}
+.navlink.done .st{background:var(--accent);border-color:var(--accent)}
+.navlink.weak .st::after{content:"";position:absolute;inset-inline-end:-6px;top:-4px;width:6px;height:6px;border-radius:50%;background:var(--dat)}
+.navlink .n{font-family:var(--f-mono);font-size:12px;color:var(--muted);width:18px}
+
+.main{min-width:0}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:8px 28px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .cur{font-family:var(--f-head);font-weight:500;font-size:15.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .prog{position:absolute;inset-inline:0;bottom:-1px;height:2px}
+.bar .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s var(--ease)}
+.menu-btn{display:none!important}
+.content{max-width:1000px;margin:0 auto;padding:12px 40px 120px}
+.scrim{display:none}
+
+@media (max-width:960px){
+  .shell{grid-template-columns:1fr}
+  .side{position:fixed;inset-block:0;inset-inline-start:0;width:min(86vw,320px);z-index:40;transform:translateX(105%);transition:transform .24s var(--ease);box-shadow:var(--shadow)}
+  body.navopen .side{transform:none}
+  body.navopen .scrim{display:block;position:fixed;inset:0;background:rgb(0 0 0/.35);z-index:30}
+  .menu-btn{display:inline-flex!important}
+  .bar{padding:6px 12px}
+  .bar .lbl{display:none}
+  .content{padding:8px 16px 100px}
+  h2{font-size:23px}
+}
+
+/* ================= CONTROLS ================= */
+.btn{font:500 14.5px/1 var(--f-body);display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:var(--r-ctl);border:1px solid var(--ctl);background:var(--surface);color:var(--text);cursor:pointer;transition:background .12s,transform .12s;white-space:nowrap;text-decoration:none}
+.btn:hover{background:color-mix(in srgb,var(--text) 8%,var(--surface))}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.pri:hover{background:color-mix(in srgb,var(--text) 12%,var(--accent))}
+.btn.quiet{border-color:transparent;background:transparent}
+.btn.quiet:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
+.btn[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.btn:disabled{color:var(--muted);background:var(--surface-2);border-color:var(--line);cursor:not-allowed;transform:none}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.icon{padding:0;width:36px;justify-content:center}
+@media (pointer:coarse){.btn{height:44px}.btn.icon{width:44px}}
+kbd{font-family:var(--f-mono);font-size:12px;padding:1px 6px;border:1px solid var(--ctl);border-bottom-width:2px;border-radius:5px;background:var(--surface);color:var(--muted)}
+
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--ctl);border-radius:8px;background:var(--surface)}
+.seg button{font:500 14px/1 var(--f-body);height:30px;padding:0 12px;border:0;border-radius:5px;background:transparent;color:var(--text);cursor:pointer}
+.seg button:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
+.seg button[aria-checked=true]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:15px;user-select:none}
+.switch input{appearance:none;width:38px;height:22px;border-radius:999px;background:var(--surface-2);border:1px solid var(--ctl);position:relative;cursor:pointer;margin:0;transition:background .12s;flex:none}
+.switch input::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:inset-inline-start .16s var(--ease),background .16s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{inset-inline-start:18px;background:var(--on-accent)}
+.switch input:disabled{opacity:.5}
+
+.chip{display:inline-flex;align-items:center;gap:4px;padding:0 10px;height:24px;border-radius:999px;font-size:13.5px;font-weight:500;background:var(--surface-2);color:var(--text);border:1px solid var(--line);white-space:nowrap}
+.chip.tok{background:var(--tok-soft);color:var(--tok);border-color:transparent}
+.chip.dat{background:var(--dat-soft);color:var(--dat);border-color:transparent}
+.chip.hs{background:var(--hs-soft);color:var(--hs);border-color:transparent}
+.chip.acc{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}
+.row.end{justify-content:flex-end}
+.spacer{flex:1}
+input[type=range]{accent-color:var(--accent);width:220px;max-width:100%}
+
+/* ================= SECTIONS ================= */
+section.sec{padding:52px 0 36px;border-top:1px solid var(--line)}
+section.sec:first-of-type{border-top:0;padding-top:28px}
+.sh{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.sh .no{font-family:var(--f-mono);font-size:15px;color:var(--accent);font-weight:600}
+.lead{color:var(--muted);max-width:68ch;margin:6px 0 18px}
+.prose{max-width:72ch}
+.sf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:28px;padding-top:16px;border-top:1px dashed var(--line)}
+
+.co{border-inline-start:3px solid var(--line);padding:10px 16px;margin:16px 0;border-radius:var(--r-card);border-start-start-radius:0;border-end-start-radius:0;max-width:80ch}
+.co > .t{font-weight:600;display:block;margin-bottom:2px}
+.co.exam{background:var(--accent-soft);border-color:var(--accent)} .co.exam>.t{color:var(--accent)}
+.co.warn{background:var(--dat-soft);border-color:var(--dat)} .co.warn>.t{color:var(--dat)}
+.co.memo{background:var(--memo-soft);border-color:var(--memo)} .co.memo>.t{color:var(--memo)}
+.co.note>.t{color:var(--muted)}
+
+.lab{border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);padding:16px 18px;margin:18px 0}
+.lab-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.lab-h .ttl{font-family:var(--f-head);font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px}
+.lab-h .ttl svg{width:18px;height:18px;color:var(--accent)}
+.say{min-height:48px;padding:10px 14px;border-radius:var(--r-ctl);background:var(--surface-2);font-size:15.5px;margin-top:12px}
+
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:14px 0}
+.card{border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);padding:14px 16px}
+.card h4{margin:0 0 6px;font-family:var(--f-head);font-weight:600;font-size:16.5px}
+.card ol,.card ul{margin:0;padding-inline-start:20px}
+.card li{margin:3px 0}
+
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:14px;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.c,th.c{text-align:center}
+
+body.recall [data-answer]:not(.shown){position:relative;cursor:pointer;color:transparent!important;border-radius:5px;
+  background:repeating-linear-gradient(-45deg,var(--surface-2) 0 6px,color-mix(in srgb,var(--surface-2) 65%,var(--line)) 6px 12px)!important}
+body.recall [data-answer]:not(.shown) *{visibility:hidden}
+body.recall [data-answer]:not(.shown)::after{content:"اكشف";position:absolute;inset:0;display:grid;place-items:center;color:var(--text);font-size:13px;font-weight:600;visibility:visible}
+
+/* ================= WIDGETS ================= */
+
+
+.dg{overflow-x:auto}
+.dg svg{display:block;width:100%;min-width:640px;height:auto;direction:ltr;font-family:var(--f-body)}
+.dg .box{fill:var(--surface);stroke:var(--ctl);stroke-width:1.4}
+.dg .hostbox{fill:var(--accent);stroke:var(--accent)}
+.dg .tx{fill:var(--text);font-size:12.5px}
+.dg .tx.hosttx{fill:var(--on-accent);font-weight:600}
+.dg .ln{stroke:var(--ctl);stroke-width:1.6;fill:none;transition:stroke .2s,stroke-width .2s}
+.dg .ln.hot{stroke:var(--accent);stroke-width:3.4}
+.dg .spd{font-size:11px;font-weight:600;font-family:var(--f-mono)}
+.dg .spd.High{fill:var(--tok)} .dg .spd.Full{fill:var(--hs)} .dg .spd.Low{fill:var(--dat)}
+.dg .node{cursor:pointer;outline:none}
+.dg .node:hover .box,.dg .node.hot .box,.dg .node:hover .hub,.dg .node.hot .hub{stroke:var(--accent);stroke-width:2.6}
+.dg .node:focus-visible .box,.dg .node:focus-visible .hub,.dg .node:focus-visible .hostbox{stroke:var(--accent);stroke-width:3.5}
+.dg .hub{fill:var(--accent-soft);stroke:var(--accent)}
+.dg .fnbox{stroke:var(--hs)}
+
+
+
+.ctrls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.predict{margin-top:12px;padding:12px 14px;border:1px dashed var(--accent);border-radius:var(--r-ctl)}
+.predict .row{margin:6px 0}
+
+
+.bits{display:inline-flex;gap:3px;direction:ltr;font:600 15px var(--f-mono);flex-wrap:wrap}
+.bits .b{width:28px;height:32px;display:grid;place-items:center;border-radius:5px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);padding:0}
+button.b{cursor:pointer;font:inherit}
+.bits .b.c{background:var(--dat-soft);color:var(--dat);border-color:transparent}
+.bits .b.p{background:var(--tok-soft);color:var(--tok);border-color:transparent}
+.bits .b.e{background:var(--memo-soft);color:var(--memo);border-color:transparent}
+.bits .sep{width:8px}
+.verdict{display:inline-flex;align-items:center;gap:6px;font-weight:600;padding:3px 12px;border-radius:999px;margin:0}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)} .verdict.no{background:var(--bad-soft);color:var(--bad)}
+
+
+.qq{font-family:var(--f-head);font-weight:500;font-size:18px;margin:4px 0 12px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.opts{grid-template-columns:1fr}}
+.opt{font:inherit;font-size:15.5px;text-align:start;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:8px;border:1px solid var(--ctl);background:var(--surface);color:var(--text);cursor:pointer;line-height:1.6}
+.opt:hover:not(:disabled){background:color-mix(in srgb,var(--text) 6%,var(--surface))}
+.opt .k{font:600 12px var(--f-mono);border:1px solid var(--ctl);border-radius:4px;padding:0 5px;color:var(--muted);margin-top:3px}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.ok{border-color:var(--ok);background:var(--ok-soft)}
+.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+.opt.ok::after{content:"✓";margin-inline-start:auto;color:var(--ok);font-weight:700}
+.opt.no::after{content:"✗";margin-inline-start:auto;color:var(--bad);font-weight:700}
+.opt:disabled{cursor:default}
+.fb{margin-top:10px;padding:10px 14px;border-radius:var(--r-ctl);display:none}
+.fb.ok{display:block;background:var(--ok-soft)} .fb.no{display:block;background:var(--bad-soft)}
+.fb b.h{display:block}
+.fb.ok b.h{color:var(--ok)} .fb.no b.h{color:var(--bad)}
+.qmeta{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:14px;margin-bottom:6px;flex-wrap:wrap}
+.timer{font-family:var(--f-mono);font-weight:600;color:var(--text)}
+.mc{margin-top:22px;border:1px dashed var(--ctl);border-radius:var(--r-card);padding:14px 16px}
+.mc .mch{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.mc .mch b{font-family:var(--f-head)}
+.mcq+.mcq{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.mcq .qq{font-size:16.5px}
+.mcr{margin-top:10px}
+
+.why details{border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);margin:8px 0;padding:0 16px}
+.why summary{cursor:pointer;padding:12px 0;font-weight:500;list-style:none;display:flex;gap:10px}
+.why summary::-webkit-details-marker{display:none}
+.why summary::before{content:"؟";font-family:var(--f-head);color:var(--accent);font-weight:700}
+.why details[open] summary{color:var(--accent)}
+.why .ans{padding:0 0 14px}
+
+.deck{max-width:640px;margin-inline:auto}
+.fc{display:block;cursor:pointer;perspective:1000px;border:0;background:none;padding:0;width:100%;font:inherit;color:inherit}
+.fc .in{display:grid;transition:transform .45s var(--ease);transform-style:preserve-3d}
+.fc.flip .in{transform:rotateY(180deg)}
+.fc.noanim .in{transition:none}
+.fc .face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;display:grid;place-items:center;padding:24px;text-align:center;border:1px solid var(--line);min-height:220px}
+.fc .front{background:var(--surface-2);font-family:var(--f-head);font-size:24px;font-weight:600;color:var(--accent)}
+.fc .back{background:var(--text);color:var(--bg);transform:rotateY(180deg);font-size:17px;line-height:1.9}
+.boxes{display:flex;gap:8px;justify-content:center;margin:0 0 12px;flex-wrap:wrap}
+.boxes span{font-size:13.5px;padding:2px 10px;border-radius:999px;background:var(--surface-2)}
+
+.fix{border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);margin:10px 0;overflow:hidden}
+.fix h4{margin:0;padding:10px 16px;font-family:var(--f-head);font-weight:600;font-size:16px;background:var(--dat-soft)}
+.fix .bd{padding:8px 16px 12px}
+.fix .bd p{margin:4px 0}
+.fix .lb2{font-weight:600}
+
+.ov{position:fixed;inset:0;z-index:60;display:none;align-items:flex-start;justify-content:center;padding:10vh 16px;background:rgb(0 0 0/.4)}
+.ov.open{display:flex}
+.panel{width:min(640px,100%);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.panel input{width:100%;font:inherit;font-size:17px;padding:14px 18px;border:0;border-bottom:1px solid var(--line);background:var(--surface);color:var(--text);outline:none}
+.res{max-height:52vh;overflow:auto;padding:6px}
+.res button{all:unset;box-sizing:border-box;display:block;width:100%;padding:8px 12px;border-radius:var(--r-ctl);cursor:pointer}
+.res button small{display:block;color:var(--muted);font-size:13px}
+.res button.on,.res button:hover{background:var(--accent-soft)}
+.panel .pb{padding:16px 20px}
+.keys{display:grid;grid-template-columns:max-content 1fr;gap:10px 18px;font-size:15px;align-items:center}
+.keys>span:nth-child(odd){display:inline-flex;gap:4px;align-items:center;direction:ltr;justify-content:flex-end}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:70;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);display:flex;gap:12px;align-items:center;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw}
+.toast.show{opacity:1;pointer-events:auto}
+.toast .btn{height:30px;background:var(--bg);color:var(--text);border-color:var(--bg)}
+.flash{animation:flash 1.4s var(--ease)}
+@keyframes flash{0%,40%{background:var(--accent-soft)}100%{background:transparent}}
+
+.hero h1{font-size:40px;font-weight:700;margin:6px 0 4px;max-width:20ch}
+@media (max-width:600px){.hero h1{font-size:30px}}
+.map{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.map a{display:block;text-decoration:none;color:var(--text);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 14px;background:var(--surface)}
+.map a:hover{border-color:var(--accent)}
+.map a b{display:block;font-family:var(--f-head);font-weight:600}
+.map a span{font-size:14px;color:var(--muted)}
+.howto{counter-reset:h;list-style:none;padding:0;margin:14px 0;display:grid;gap:8px;max-width:72ch}
+.howto li{counter-increment:h;display:flex;gap:12px}
+.howto li::before{content:counter(h);font:600 14px var(--f-mono);color:var(--accent);border:1px solid var(--accent);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;flex:none;margin-top:3px}
+
+body.focus .side{position:fixed;inset-block:0;inset-inline-start:0;width:min(86vw,320px);z-index:40;transform:translateX(105%);transition:transform .24s var(--ease);box-shadow:var(--shadow)}
+body.focus.navopen .side{transform:none}
+body.focus.navopen .scrim{display:block;position:fixed;inset:0;background:rgb(0 0 0/.35);z-index:30}
+body.focus .menu-btn{display:inline-flex!important}
+body.focus .shell{grid-template-columns:1fr}
+body.focus section.sec:not(.cur){display:none}
+body.focus section.sec{border-top:0}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}
+
+@media print{
+  :root,[data-theme=dark]{--bg:#fff;--surface:#fff;--surface-2:#f1f1f1;--line:#ccc;--text:#000;--muted:#444;--accent:#0B6B60;--accent-soft:#eef7f5;--memo:#5E4700;--memo-soft:#fff6d6;--dat:#B3261E;--dat-soft:#fdeeee;--tok:#1F4FB5;--tok-soft:#eef2fc;--hs:#6A3BB0;--hs-soft:#f3eefc;--grid:transparent}
+  body{background:#fff;font-size:12.5px;line-height:1.6}
+  .side,.bar,.lab,.sf,.mc,.no-print,#quiz,#cards,#map,.toast,.ov{display:none!important}
+  .shell{display:block} .content{max-width:none;padding:0}
+  section.sec{padding:14px 0;display:block!important}
+  .tw,.co,.card,.fix{break-inside:avoid}
+  h2{font-size:18px} h3{font-size:14px;margin:10px 0 4px}
+  body.recall [data-answer]{color:inherit!important;background:none!important}
+  body.recall [data-answer] *{visibility:visible!important}
+  body.recall [data-answer]::after{display:none!important}
+}
+pre.code{direction:ltr;text-align:left;font:500 14px/1.7 var(--f-mono);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-ctl);padding:14px 16px;overflow-x:auto;margin:12px 0 0;white-space:pre}
+pre.code .cm{color:var(--muted)} pre.code .kw{color:var(--tok)} pre.code .st{color:var(--dat)} pre.code .nu{color:var(--hs)}
+pre.code .ln{display:block;padding:1px 8px;border-radius:5px}
+pre.code .ln i{display:inline-block;width:22px;color:var(--muted);font-style:normal}
+pre.code .ln.cur{background:var(--dat-soft);outline:1px solid var(--accent)}
+.nb{text-decoration:overline;text-decoration-thickness:1.5px;text-underline-offset:2px}
+pre.code .ln.skip{opacity:.42}
+pre.code .ln.cur{background:var(--accent-soft);outline:none;box-shadow:inset 3px 0 0 var(--accent);border-radius:0}
+pre.code .cm bdi{font-family:var(--f-body)}
+/* ================= SITE LINKS ================= */
+.side .home{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin-bottom:8px;font-size:14.5px;font-weight:600;text-decoration:none}
+.side .home:hover,.lecnav a:hover{text-decoration:underline}
+.side .home svg{width:16px;height:16px}
+.lecnav{margin:22px 8px 0;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.6}
+.lecnav a{text-decoration:none}.lecnav small{display:block;color:var(--muted);font-size:13px}
+@media print{.side .home,.lecnav{display:none}}
+/* queueing course widgets */
+.mono{font-family:var(--f-mono)}
+span.mono,code.mono{direction:ltr;unicode-bidi:isolate}
+.bad{color:var(--bad)}
+.bx-data{font-family:var(--f-mono);font-size:13px;line-height:1.7;background:var(--surface-2,var(--surface));border:1px solid var(--line);border-radius:var(--r-ctl);padding:8px 12px;margin:8px 0;text-align:left;overflow-wrap:anywhere}
+.fm{font-family:var(--f-mono);font-size:14px;line-height:1.9;text-align:left}
+/* the box */
+.qb{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0;border:1.5px solid var(--accent);border-radius:8px;margin:10px 0;font-family:var(--f-mono);font-size:13px;background:var(--surface);overflow:hidden}
+.qb-t{font-weight:600;color:var(--dat);margin-bottom:6px;font-size:13px}.qb-t.r{text-align:center}
+.qb-sys{border-right:1.5px solid var(--accent);padding:8px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.qb-ev{font-size:12px;color:var(--muted)}.qb-ev b{color:var(--text);font-size:15px}
+.srv{width:100%;border:1.5px dashed var(--line);border-radius:8px;padding:6px;min-height:52px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.srv.busy{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+.srv .sl{font-size:11px;color:var(--muted)}
+.qq-line{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.cu{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--accent);font-size:12px;font-weight:600;background:var(--surface);line-height:1}
+.cu small{font-size:9px;color:var(--muted);font-weight:500}
+.cu.in{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.cu.in small{color:var(--on-accent)}
+.qb-cr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px}
+.qb-ss,.qb-el,.qb-sc{border:1px solid var(--line);border-radius:6px;padding:8px}
+.qb-right{display:flex;flex-direction:column;gap:8px}
+.ssg{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;align-items:start}
+.scg{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
+.fld{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.fld span{font-size:10.5px;color:var(--muted);line-height:1.25}
+.fld .v,.el .v{min-width:56px;padding:4px 6px;border:1px solid var(--accent);border-radius:4px;text-align:center;font-weight:600;background:var(--surface);transition:background .3s}
+.v.chg,.toa.chg{background:var(--memo-soft);border-color:var(--memo);box-shadow:0 0 0 2px var(--memo-soft)}
+.toas{display:flex;flex-direction:column;border:1px solid var(--accent);border-radius:4px;overflow:hidden;min-width:56px}
+.toa{height:21px;line-height:21px;border-bottom:1px solid var(--line);text-align:center;font-weight:600}
+.toa:last-child{border-bottom:0}
+.qb-el{display:flex;gap:10px;align-items:flex-start;justify-content:space-around;flex-wrap:wrap}
+.els{display:flex;flex-direction:column;gap:4px;align-items:center}
+.el{display:flex;align-items:center;gap:6px}.el b{width:22px;text-align:right}
+@media (max-width:760px){.qb{grid-template-columns:1fr}.qb-sys{border-right:0;border-bottom:1.5px solid var(--accent);flex-direction:row;flex-wrap:wrap;justify-content:center}.srv{width:auto;min-width:110px}.qb-cr{grid-template-columns:1fr}}
+.bx-why{border-inline-start:3px solid var(--accent);padding:4px 12px;margin:8px 0}
+.bx-why ul{margin:4px 0;padding-inline-start:20px}
+.fpath{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12.5px;margin:4px 0 6px}
+.fpath span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--surface)}
+.fpath span.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.fpath i{font-style:normal;color:var(--muted)}
+.evlog{direction:rtl;margin:6px 0}
+/* charts */
+.qbc{width:100%;height:auto;display:block;margin:4px 0;direction:ltr}
+.qbc .ax{stroke:var(--muted);stroke-width:1.2}.qbc .gr{stroke:var(--line);stroke-dasharray:3 3}
+.qbc .tk{font:500 10px var(--f-mono);fill:var(--muted);text-anchor:middle}
+.qbc .lb{font:600 12px var(--f-body);fill:var(--text)}
+.qbc .ln{fill:none;stroke-width:2.4;stroke-linejoin:round}.qbc .ln.acc{stroke:var(--accent)}.qbc .ln.dat{stroke:var(--dat)}
+.qbc .ar{stroke:none;opacity:.16}.qbc .ar.acc{fill:var(--accent)}.qbc .ar.dat{fill:var(--dat)}
+/* prediction grid */
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.pg label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+.pg input,.ct input,.bl,.lsl select{font:500 14px var(--f-mono);padding:5px 8px;border:1px solid var(--ctl);border-radius:6px;background:var(--surface);color:var(--text);direction:ltr;text-align:left;box-sizing:border-box;width:100%}
+.ct input{width:76px;padding:3px 6px}
+input.ok,.bl.ok{border-color:var(--ok);background:var(--ok-soft)}input.no,.bl.no{border-color:var(--bad);background:var(--bad-soft)}
+.ct td,.ct th{text-align:center;font-family:var(--f-mono)}
+.ctw li{margin:6px 0;font-family:var(--f-mono);font-size:12.5px;text-align:left}
+/* draw grid */
+.qbd-w{overflow-x:auto;margin:4px 0 10px}
+.qbd svg{width:100%;height:auto;display:block}
+.qbd .cell{fill:var(--surface);stroke:var(--line);cursor:pointer}
+.qbd .cell:hover{fill:var(--accent-soft)}
+.qbd .cell.on{fill:var(--accent);stroke:var(--accent)}
+.qbd .cell.bad{fill:var(--bad);stroke:var(--bad)}
+.qbd .tk{font:500 10px var(--f-mono);fill:var(--muted)}
+/* code step */
+.cs-g{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.cs-g{grid-template-columns:minmax(0,1fr)}}
+.cs-code{max-height:440px;overflow:auto;font-size:12.5px;margin:0;position:relative}
+.cs-code .ln{display:inline-block;min-width:100%}
+.cs-code .ln.cur{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.cs-v td{font-family:var(--f-mono);font-size:13px;padding:3px 8px;text-align:left}
+.cs-v tr.chg td{background:var(--memo-soft)}
+/* blanks */
+.blk-code{white-space:pre;overflow-x:auto;line-height:2}
+.bl{display:inline-block;padding:1px 4px;font-size:13px;width:auto}
+/* wheel */
+.wh-g{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:14px;align-items:start}
+@media (max-width:640px){.wh-g{grid-template-columns:1fr}}
+.wh-s{width:100%;max-width:200px;display:block;margin:auto}
+.wh-s .sl{stroke:var(--surface);stroke-width:2}.wh-s .s0{fill:var(--accent-soft)}.wh-s .s1{fill:var(--dat-soft)}.wh-s .s2{fill:var(--memo-soft)}.wh-s .s3{fill:var(--ok-soft)}
+.wh-s .sl.on{stroke:var(--text);stroke-width:2.5}
+.wh-s .tk{font:600 12px var(--f-mono);fill:var(--text);text-anchor:middle}
+.wh-s .needle{stroke:var(--bad);stroke-width:3;fill:var(--bad)}
+.wh-t tr.win td{background:var(--accent-soft);font-weight:600}
+.wh-t td,.wh-t th{font-family:var(--f-mono);font-size:13px}
+.whl input[type=range],.dsl input[type=range]{width:100%;display:block}
+/* lists */
+.ls-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.ls-g{grid-template-columns:minmax(0,1fr)}}
+.lsl select{width:auto}
+.lst{margin:6px 0 10px}
+.recs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:3px}
+.rec{border:1px solid var(--accent);border-radius:6px;padding:3px 8px;font:600 13px var(--f-mono);background:var(--surface)}
+.rec i{font-style:normal;color:var(--muted);font-weight:500;font-size:11px}
+.rec.on{background:var(--accent-soft)}
+.recs .ar{color:var(--muted);font-weight:500}
+.rr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+.rr>div{border:1px solid var(--line);border-radius:6px;padding:8px}
+.rr .big{font:600 20px var(--f-mono)}
+/* true false */
+.tf{padding-inline-start:22px}.tf li{margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--surface)}
+.tfq{margin-bottom:6px}
+.tf .btn.ok{background:var(--ok-soft);border-color:var(--ok)}.tf .btn.no{background:var(--bad-soft);border-color:var(--bad)}
+/* exam pieces */
+.ex-nav{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.ex-nav button{width:34px;height:34px;border:1px solid var(--ctl);border-radius:6px;background:var(--surface);color:var(--text);font:600 13px var(--f-mono);cursor:pointer}
+.ex-nav .a{background:var(--accent-soft);border-color:var(--accent)}.ex-nav .c{outline:2px solid var(--accent);outline-offset:1px}.ex-nav .r{background:var(--ok-soft);border-color:var(--ok)}.ex-nav .w{background:var(--bad-soft);border-color:var(--bad)}
+.ord-done{margin:6px 0;padding-inline-start:22px}.ord-done li{margin:3px 0}
+.chip.ord{cursor:pointer;border:1px solid var(--ctl);background:var(--surface);color:var(--text);font-size:14px;padding:6px 10px}
+.chip{cursor:pointer}
+.rx-p{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:500 15px var(--f-mono);padding:7px 10px;border:1px solid var(--ctl);border-radius:var(--r-ctl);background:var(--surface);color:var(--text);text-align:left}
+/* static figures */
+.flowx{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+@media (max-width:640px){.flowx{grid-template-columns:1fr}}
+.flowx .col{border:1px solid var(--line);border-radius:var(--r-card);padding:10px;background:var(--surface)}
+.flowx h4{margin:0 0 6px;font-family:var(--f-head)}
+.flowx .br{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.flowx .br>div{border:1px dashed var(--accent);border-radius:8px;padding:8px;font-size:14px}
+.flowx .br b{display:block;color:var(--accent);margin-bottom:4px}
+.flowx ul{margin:0;padding-inline-start:18px}
+.tl{width:100%;height:auto;display:block;direction:ltr}
+.tl .ax{stroke:var(--muted);stroke-width:1.4}.tl .tk{font:500 11px var(--f-mono);fill:var(--text);text-anchor:middle}.tl .lb{font:500 11px var(--f-body);fill:var(--muted);text-anchor:middle}.tl .br{fill:none;stroke:var(--accent);stroke-width:1.5}
+.sym{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:10px 0}
+.sym div{border:1px solid var(--line);border-radius:var(--r-ctl);padding:8px 10px;background:var(--surface)}
+.sym b{font-family:var(--f-mono);font-size:17px;color:var(--accent);margin-inline-end:6px}
+td.mono{direction:ltr;text-align:right}
+pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
+.prose .mono{white-space:normal}
+.qbc .lb.ar{fill:var(--muted);font-weight:500}
+.qbw{overflow-x:auto}.qbw .qbc{min-width:540px}.fx{white-space:nowrap}
+.qbw{direction:ltr}
+
+</style>
+</head>
+<body data-lecture="qs-p2">
+<div class="shell">
+<aside class="side" id="side" aria-label="أقسام المحاضرة">
+  <a class="home" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg>كل الصفحات</a>
+  <div class="brand">عملي 2: المحاكاة اليدوية</div><div class="course">نظرية الأرتال: القسم العملي</div>
+  <div class="meter"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--line)" stroke-width="5"/><circle id="ring" cx="22" cy="22" r="18" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1" transform="rotate(-90 22 22)"/></svg><div><b id="mDone">0/0</b> <span class="muted">قسم متقن</span><div class="muted" id="mQuiz"></div></div></div>
+  <nav id="nav"></nav><nav class="lecnav" aria-label="الصفحات"><a href="3-code.html"><small>التالي</small>كود mm1.c</a><a href="1-basics.html"><small>السابق</small>الأزمنة وكيندال</a></nav>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="main"><div class="bar" role="toolbar" aria-label="أدوات الدراسة">
+  <button class="btn icon quiet menu-btn" id="bMenu" aria-label="القائمة"></button><div class="cur" id="curTitle"></div>
+  <button class="btn quiet" id="bSearch" title="بحث (Ctrl+K)" aria-label="بحث"><span data-i="search"></span><span class="lbl">بحث</span><kbd class="lbl">Ctrl K</kbd></button>
+  <button class="btn quiet" id="bRecall" aria-pressed="false" title="إخفاء الأجوبة (H)" aria-label="تسميع"><span data-i="eye"></span><span class="lbl">تسميع</span></button>
+  <button class="btn quiet" id="bFocus" aria-pressed="false" title="وضع التركيز (F)" aria-label="تركيز"><span data-i="focus"></span><span class="lbl">تركيز</span></button>
+  <button class="btn quiet icon" id="bTheme" title="المظهر (T)"></button><button class="btn quiet icon" id="bPrint" title="ورقة المراجعة للطباعة" aria-label="ورقة المراجعة للطباعة"><span data-i="print"></span></button><button class="btn quiet icon" id="bHelp" title="الاختصارات (?)" aria-label="الاختصارات"><span data-i="key"></span></button>
+  <div class="prog"><i id="progbar"></i></div></div>
+<div class="content">
+<section class="sec" id="map" data-title="خريطة الصفحة" data-group="ابدأ هنا" data-nomaster><div class="hero"><h1>المحاكاة اليدوية: سؤال الـ 15 علامة</h1><p class="lead"><b>من أول محاضرتين يأتي سؤال بـ 15 علامة ودائماً يأتي</b>: محاكاة يدوية بالصناديق ثم حساب المقاييس، وغالباً رسم Q(t) و B(t). هذه الصفحة تدربك عليه حتى تحله بلا تفكير.</p></div><div class="map" id="mapGrid"></div><h3>طريقة الدراسة</h3><ol class="howto"><li><div>افهم الخوارزمية في القسم 01: كل حدث وصول أو مغادرة، وفرعيه.</div></li><li><div>احفظ قانون المساحة التطبيقي (04) وأجزاء الصندوق (05).</div></li><li><div>امشِ مع الصندوق في القسم 06 صندوقاً صندوقاً. ثم فعّل «توقّع قبل ما تشوف» واملأ كل صندوق بنفسك.</div></li><li><div>احفظ قوانين q̂ و û و d̂ (07)، وحل تمرين n = 3 (08) بالتوقّع.</div></li><li><div>افهم المخدمين (09)، ثم ارسم Q و B بيدك (10) وحل تمارين القسم 11 حتى تصيب كل الخانات.</div></li></ol></section>
+<section class="sec" id="algo" data-title="خوارزمية الـ Hand Simulation" data-group="الفكرة">
+<div class="sh"><span class="no">01</span><h2>خوارزمية الـ Hand Simulation</h2></div>
+  <ol class="prose"><li>تهيئة ابتدائية للمتحولات.</li><li>نختار الحدث ذو الزمن الأقل.</li><li>الحدث: وصول أو مغادرة، وكل واحد له فرعان:</li></ol>
+  <div class="flowx">
+   <div class="col"><h4>وصول</h4><p class="small">أولاً: توليد وصول التالي «الي بعدي». ثم فحص السيرفر:</p><div class="br">
+    <div><b>مشغول</b><ul><li data-answer>زيادة عدد الزبائن في الرتل.</li><li data-answer>تخزين زمن الوصول في الرتل.</li></ul></div>
+    <div><b>فارغ</b><ul><li data-answer>حساب زمن خروج هذا الزبون.</li><li data-answer>زيادة عدد المخدمين.</li><li data-answer>تغيير حالة المخدم إلى مشغول.</li></ul></div></div></div>
+   <div class="col"><h4>مغادرة</h4><p class="small">فحص الرتل:</p><div class="br">
+    <div><b>مشغول (فيه زبائن)</b><ul><li data-answer>إنقاص عدد الزبائن في الرتل 1.</li><li data-answer>إزاحة الرتل.</li><li data-answer>حساب زمن تأخير هذا الزبون.</li><li data-answer>جدولة زمن مغادرة هذا الزبون الجديد.</li><li data-answer>زيادة عدد المتخدمين.</li></ul></div>
+    <div><b>فارغ</b><ul><li data-answer>وضع زمن المغادرة في لائحة الأحداث ∞.</li><li data-answer>إطفاء السيرفر.</li></ul></div></div></div></div>
+  <div class="co exam"><span class="t">ملاحظة الملف</span>يأتي من أول محاضرتين سؤال بـ 15 علامة ودائماً يأتي.</div>
+  <div class="co memo"><span class="t">للحفظ</span>الوصول يسأل «المخدم؟». المغادرة تسأل «الرتل؟». الوصول دائماً يولّد الوصول التالي، والمغادرة لا تولّد وصولاً.</div>
+</section>
+
+<section class="sec" id="recap" data-title="تذكرة بمثال المحاضرة الأولى (⁦n = 6⁩)" data-group="الفكرة">
+<div class="sh"><span class="no">02</span><h2>تذكرة بمثال المحاضرة الأولى (⁦n = 6⁩)</h2></div>
+  <p class="prose">تذكرة بالمثال M/M/1 في المحاضرة الأولى، والمحاكاة ستنتهي عند <span class="mono">n = 6</span> (أي عند الزبون 6):</p>
+  <div class="bx-data" dir="ltr">A1 = 0.4, A2 = 1.2, A3 = 0.5, A4 = 1.7, A5 = 0.2<br>A6 = 1.6, A7 = 0.2, A8 = 1.4, A9 = 1.9 ...<br>S1 = 2, S2 = 0.7, S3 = 0.2, S4 = 1.1, S5 = 3.7, S6 = 0.6</div>
+  <div class="tw"><table class="ct" dir="ltr"><thead><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody>
+   <tr><td>t<sub>i</sub> أزمنة الوصول</td><td data-answer>0.4</td><td data-answer>1.6</td><td data-answer>2.1</td><td data-answer>3.8</td><td data-answer>4</td><td data-answer>5.6</td></tr>
+   <tr><td>C<sub>i</sub> أزمنة المغادرة</td><td data-answer>2.4</td><td data-answer>3.1</td><td data-answer>3.3</td><td data-answer>4.9</td><td data-answer>8.6</td><td data-answer>9.2</td></tr></tbody></table></div>
+  <p class="prose">يُطلب منا رسم منحنيي B(t) و Q(t)، ثم حساب المساحة تحتهما.</p>
+</section>
+
+<section class="sec" id="curves" data-title="منحنيا ⁦B(t)⁩ و ⁦Q(t)⁩" data-group="الفكرة">
+<div class="sh"><span class="no">03</span><h2>منحنيا ⁦B(t)⁩ و ⁦Q(t)⁩</h2></div>
+  <div class="cards"><div class="card"><h4>B(t) مشغولية المخدم</h4><ol><li>X: تسلسل الأحداث. «السهم الطويل هو مغادرة والقصير هو وصول» في رسمة الملف.</li><li>Y هو: 1 إذا كان المخدم عند هذا الحدث مشغول، 0 إذا كان المخدم عند هذا الحدث فارغ.</li></ol></div>
+   <div class="card"><h4>Q(t) تابع ومنحني الرتل</h4><ol><li>محور X تسلسل أزمنة الأحداث.</li><li>محور y يمثل طول الرتل عند ذلك الحدث.</li></ol></div></div>
+  <div id="ch6"></div>
+</section>
+
+<section class="sec" id="area" data-title="المساحة التراكمية تحت ⁦Q(t)⁩ و ⁦B(t)⁩" data-group="الفكرة">
+<div class="sh"><span class="no">04</span><h2>المساحة التراكمية تحت ⁦Q(t)⁩ و ⁦B(t)⁩</h2></div>
+  <div class="tw"><table><thead><tr><th></th><th>Area Under Q(t)</th><th>Area Under B(t)</th></tr></thead><tbody>
+   <tr><td>نظرياً</td><td class="mono" dir="ltr">∫₀^T(n) Q(t) dt</td><td class="mono" dir="ltr">∫₀^T(n) B(t) dt</td></tr>
+   <tr><td>تطبيقياً</td><td data-answer>Area Under Q(t) + عدد الزبائن في الرتل في الحالة السابقة × (الزمن السابق − clock)</td><td data-answer>Area Under B(t) + حالة المخدم في الحالة السابقة × (الزمن السابق − clock)</td></tr></tbody></table></div>
+  <div class="fm" dir="ltr" data-answer>Area_new = Area_old + (clock − Time of Last Event) × (value in the previous box)</div>
+  <p class="prose"><b>مثال من الملف:</b> عند وصول الزبون الثاني (clock = 1.6)، الصندوق السابق كان عند 0.4 والمخدم مشغول والرتل فارغ:</p>
+  <div class="fm" dir="ltr">B(t) = (1.6 − 0.4) × 1 + 0 = 1.2<br>Q(t) = 0 + (1.6 − 0.4) × 0 = 0</div>
+  <div class="co warn"><span class="t">أكثر خطأ بالامتحان</span>نضرب بقيمة Q و B <b>من الصندوق السابق</b>، وليس من الصندوق الحالي. عند 2.1 وصل الزبون الثالث وصار الرتل 2، لكن المساحة: <span class="mono">Q = 0 + (2.1 − 1.6) × 1 = 0.5</span> (الرتل كان 1).</div>
+  <h3>احسب المساحة</h3><div class="lab"><div id="ga"></div><p class="muted small" id="gaS"></p></div>
+</section>
+
+<section class="sec" id="box" data-title="الصندوق الشهير للمحاكاة اليدوية" data-group="الصندوق">
+<div class="sh"><span class="no">05</span><h2>الصندوق الشهير للمحاكاة اليدوية</h2></div>
+  <div id="box0"></div>
+  <ol class="prose">
+   <li>في قسم <span class="en">system</span> يمثل الـ server بـ □ والـ customer بـ ○.</li>
+   <li>في قسم <span class="en">system state</span>:<ul><li><span class="en">Server state</span> هي إما 0 أو 1.</li><li>عدد الزبائن الموجودين في الرتل.</li><li><span class="en">Time of arrival</span> (الرتل بحد ذاته).</li><li>زمن آخر حدث.</li></ul></li>
+   <li><span class="en">clock</span> هي ساعة المحاكاة (تمشي على أساس الأحداث).</li>
+   <li>لائحة الأحداث: مصفوفة من حجرتين:<ul><li>حجرة وصول A: يسجل فيها زمن وصول الزبون القادم.</li><li>حجرة مغادرة D: يسجل فيها زمن مغادرة الزبون الذي هو قيد الخدمة حالياً.</li></ul></li>
+   <li>قسم <span class="en">Statistical counters</span> الإحصائيات:<ul><li><span class="en">Number delay</span>: عدد الزبائن الذي تم تخديمهم.</li><li><span class="mono">ΣD<sub>i</sub> = total delay</span>: مجموع كل D<sub>i</sub>.</li><li>المساحة تحت Q(t) (القيمة المراكمة في كل مرة نراكم قيمة المساحة).</li><li>المساحة تحت المنحني B(t).</li><li>وفي المساحتين نطبق حالة تطبيقياً بالفقرة السابقة.</li></ul></li></ol>
+  <div class="co exam"><span class="t">ملاحظة مهمة</span><ol><li>إذا سحبت وصول A تحذف القيمة السابقة ويجب وضع مكانها زمن وصول الزبون التالي، وإذا لا يوجد يوضع ∞.</li><li>إذا سحبت مغادرة D تحذف قيمة المغادرة الحالية ونملأ الحجرة بزمن مغادرة الزبون التالي، وإذا لا يوجد يوضع ∞.</li></ol></div>
+  <div class="co note"><span class="t">Number delay بدقة</span>يزيد 1 عندما يبدأ زبون خدمته (انتهى انتظاره، حتى لو كان انتظاره 0). لذلك يزيد عند وصول لمخدم فارغ، وعند مغادرة والرتل غير فارغ.</div>
+</section>
+
+<section class="sec" id="init" data-title="الحالة الابتدائية وأول حدث" data-group="الصندوق">
+<div class="sh"><span class="no">06</span><h2>الحالة الابتدائية وأول حدث</h2></div>
+  <ul class="prose"><li>في الحالة الابتدائية كل القيم صفرية ما عدا لائحة الأحداث.</li><li>دائماً لائحة الأحداث يتم تهيئة الأحداث التي ستحدث مستقبلاً.</li></ul>
+  <div class="fm" dir="ltr">A = 0.4  (وصول أول زبون)       D = ∞  (قيمة كبيرة)</div>
+  <div class="co exam"><span class="t">علّل: لماذا D = ∞ بالبداية؟</span>أي أننا لا نعرف متى سيقع حدث المغادرة، في هذه اللائحة نختار الحدث ذو الزمن الأقل (والحدث الأول حتماً وصول).</div>
+  <p class="prose"><b>لحظة وصول الزبون (1):</b> إضافة 0.4 لـ system:</p>
+  <ul class="prose"><li><span class="mono">server = busy</span></li><li><span class="mono">Number of customers = 0</span> (في الرتل)</li><li>الـ clock سينتقل من 0 إلى 0.4.</li></ul>
+  <p class="prose"><b>في لائحة الأحداث:</b></p>
+  <ul class="prose"><li>في A نهيئ حدث وصول الزبون التالي (1.6).</li><li>في D مغادرة الزبون (1) (أصبحت معروفة: 2.4).</li><li>عدد الزبائن يلي تم تخديمهن = 1.</li><li>لا يوجد انتظار: <span class="mono">total of delay = 0</span>.</li></ul>
+</section>
+
+<section class="sec" id="walk" data-title="المحاكاة صندوقاً صندوقاً (⁦n = 6⁩)" data-group="الصندوق">
+<div class="sh"><span class="no">07</span><h2>المحاكاة صندوقاً صندوقاً (⁦n = 6⁩)</h2></div>
+  <p class="prose">هذا مثال الملف كاملاً: 14 صندوقاً من التهيئة حتى <span class="mono">Number delayed = 6</span>. كل خانة تغيّرت تتلون بالأصفر. تحت الصندوق: لماذا تغيّرت، ومنحنيا Q و B يرتسمان معك.</p>
+  <div class="co note"><span class="t">طريقة الدراسة</span>مرة اقرأ فقط. مرة ثانية فعّل «توقّع قبل ما تشوف» واكتب الصندوق التالي قبل أن تراه.</div>
+  <div id="walk6"></div>
+  <div class="co exam"><span class="t">وقت الحدث 2.4 بالملف</span>الحدث الذي سيتنفذ هو 2.4 (الأصغر) وهو حدث مغادرة الزبون الأول. بما أنه يوجد زبائن في الرتل يبقى الـ server في حالة busy ويقل عدد الزبائن في الرتل (حيث يذهب 1.6 إلى server ويرتفع الحدث 2.1 نحو الأعلى). انتظاره: <span class="mono">2.4 − 1.6 = 0.8</span>.</div>
+</section>
+
+<section class="sec" id="stats" data-title="المقاييس النهائية q̂ و û و d̂" data-group="الصندوق">
+<div class="sh"><span class="no">08</span><h2>المقاييس النهائية q̂ و û و d̂</h2></div>
+  <p class="prose">وفي نهاية المحاكاة توصلنا من الصندوق الأخير إلى:</p>
+  <ul class="prose"><li><span class="mono">Area Under Q(t) = 9.9</span> المساحة تحت الرتل.</li><li><span class="mono">Area Under B(t) = 7.7</span> المساحة تحت المشغولية.</li><li><span class="mono">Total delay = 5.7</span> التأخير التراكمي.</li><li><span class="mono">T(n) = 8.6</span> زمن انتهاء المحاكاة.</li></ul>
+  <div class="tw"><table><thead><tr><th>المقياس</th><th>القانون</th><th>بالمثال</th></tr></thead><tbody>
+   <tr><td>1. متوسط عدد الزبائن في الرتل q̂(n)</td><td class="mono" dir="ltr" data-answer>q̂(n) = ∫Q(t)dt / T(n)</td><td class="mono" dir="ltr">9.9 / 8.6 ≈ 1.151</td></tr>
+   <tr><td>2. متوسط مشغولية المخدم û(n)</td><td class="mono" dir="ltr" data-answer>û(n) = ∫B(t)dt / T(n)</td><td class="mono" dir="ltr">7.7 / 8.6 ≈ 0.895</td></tr>
+   <tr><td>3. متوسط زمن التأخير في الرتل d̂(n)</td><td class="mono" dir="ltr" data-answer>d̂(n) = ΣDᵢ / n</td><td class="mono" dir="ltr">5.7 / 6 = 0.95</td></tr></tbody></table></div>
+  <div class="co memo"><span class="t">للحفظ</span>المساحتان تُقسمان على <b>الزمن</b> T(n). التأخير يُقسم على <b>العدد</b> n.</div>
+  <div class="co warn"><span class="t">ملاحظة الملف</span>في حال أعطى بصيغة السؤال <span class="en">Inter arrival Times</span> (أزمنة ما بين الوصول) فيجب جمعها تراكمياً، أما إذا <span class="en">arrival Times</span> فلا داعي لجمعها بل تؤخذ كما هي.</div>
+</section>
+
+<section class="sec" id="ex3" data-title="تمرين: ⁦n = 3⁩" data-group="تمارين الملف">
+<div class="sh"><span class="no">09</span><h2>تمرين: ⁦n = 3⁩</h2></div>
+  <p class="prose"><b>سؤال:</b> قم بإنشاء محاكاة النظام M/M/1 معتمد على مبدأ FIFO بحيث تنتهي المحاكاة <span class="mono">n = 3</span>.</p>
+  <div class="bx-data" dir="ltr">A1 = 0.2, A2 = 0.8, A3 = 0.1, A4 = 0.8, A5 = 0.3, A6 = 0.2 ...<br>S1 = 1, S2 = 0.8, S3 = 0.4, S4 = 0.3, S5 = 0.2 ...</div>
+  <div class="tw"><table class="ct" dir="ltr"><thead><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody>
+   <tr><td>أزمنة الوصول</td><td>0.2</td><td>1</td><td>1.1</td><td>1.9</td><td>2.2</td><td>2.4</td></tr>
+   <tr><td>التأخير</td><td data-answer>0</td><td data-answer>1.2 − 1 = 0.2</td><td data-answer>2 − 1.1 = 0.9</td><td data-answer>2.4 − 1.9 = 0.5</td><td data-answer>2.7 − 2.2 = 0.5</td><td data-answer>2.9 − 2.4 = 0.5</td></tr>
+   <tr><td>المغادرة</td><td data-answer>1.2</td><td data-answer>2</td><td data-answer>2.4</td><td data-answer>2.7</td><td data-answer>2.9</td><td data-answer>تحتاج S6</td></tr></tbody></table></div>
+  <p class="prose small">مغادرة الزبون 6 تحتاج S<sub>6</sub> وهو غير معطى، ولا يهمنا: المحاكاة تنتهي عند الزبون 3.</p>
+  <div id="walk3"></div>
+  <div class="fm" dir="ltr" data-answer>Number delayed = 3 ⇒ انتهت المحاكاة<br>d̂(3) = 1.1 / 3 = 0.367<br>q̂(3) = 1.2 / 2.0 = 0.6 زبون<br>û(3) = 1.8 / 2.0 = 0.9 (90%)</div>
+</section>
+
+<section class="sec" id="two" data-title="مخدمان ورتل مشترك" data-group="تمارين الملف">
+<div class="sh"><span class="no">10</span><h2>مخدمان ورتل مشترك</h2></div>
+  <p class="prose"><b>مثال:</b> لدينا نظام كمبيوتر فيه cpu ذو مخدمين، ورتل واحد مشترك للمخدمين، حيث تتمتع المهام بأزمنة ما بين الوصول تخضع للتوزيع الاحتمالي الأسي هو متوسط 2.1 ثانية، وأزمنة خدمة تتخدم بأي مخدم من المخدمين بزمن خدمة يخضع للتوزيع الاحتمالي الأسي هو 2 ثانية. المطلوب: إجراء عملية المحاكاة وحساب مقاييس الأداء حيث <span class="mono">t<sub>0</sub> = 2</span>.</p>
+  <div class="bx-data" dir="ltr">A1 = 0.2, A2 = 0.1, A3 = 0.3, A4 = 0.5, A5 = 0.2<br>S1 = 0.3, S2 = 0.7, S3 = 1, S4 = 0.9, S5 = 0.5<br>2 servers, t0 = 2</div>
+  <div class="fm" dir="ltr" data-answer>t1 = A1 + t0 = 0.2 + 2 = 2.2 (e1) ⇒ D1 = 0 ⇒ c1 = 2.2 + 0 + 0.3 = 2.5 (e3)<br>t2 = 0.1 + 2.2 = 2.3 (e2) ⇒ D2 = 0 (لأن يوجد لدينا خادم ثاني فارغ) ⇒ c2 = 2.3 + 0 + 0.7 = 3 (e5)<br>t3 = 0.3 + 2.3 = 2.6 (e4) ⇒ D3 = 0 (لأن الزبون الأول غادر) ⇒ c3 = 2.6 + 0 + 1 = 3.6 (e8)<br>t4 = 0.5 + 2.6 = 3.1 (e6) ⇒ D4 = 0 ⇒ c4 = 3.1 + 0 + 0.9 = 4 (e9)<br>t5 = 0.2 + 3.1 = 3.3 (e7) ⇒ D5 = 3.6 − 3.3 = 0.3 ⇒ c5 = 3.3 + 0.3 + 0.5 = 4.1 (e10)</div>
+  <div class="co exam"><span class="t">ملاحظة الملف</span>يوجد 2 server لذلك نحن في كل مرة نفحص المخدمين إذا كان أحد الـ server أو كلاهما في حالة idle بالتالي الزبون لن ينتظر.... أما إذا كان الـ servers كلاهما في حالة Busy بالتالي الزبون سينتظر وهذا ما حصل مع الزبون 5 لحساب D<sub>5</sub>: <b>زمن انتظار الزبون = زمن مغادرة الزبون السابق − زمن وصول الزبون</b>. زمن مغادرة الزبون السابق نختار الزمن الأصغر أي <span class="mono">C<sub>3</sub> &lt; C<sub>4</sub></span> لذلك أصبح القانون <span class="mono">D<sub>5</sub> = C<sub>3</sub> − t<sub>5</sub></span>.</div>
+  <div id="two5"></div>
+  <p class="prose">جدول الملف بأعمدة لكل مخدم (Server1 status، Server2 status، D1، D2، Area B(t)، Area B2(t)) هو نفس الصندوق بمخدمين. الملف وقف عند clock = 3. الصندوق هنا يكمل حتى Number delayed = 5:</p>
+  <div id="walk2"></div>
+  <div class="co note"><span class="t">ملاحظة الملف</span>إذا ذكر في نص السؤال رتلين يجب إضافة الحقول <span class="en">num in Queue1</span> و <span class="en">num in Queue2</span> و <span class="en">Queue1</span> و <span class="en">Queue2</span> و <span class="en">Area Q2(t)</span> في الصندوق (الجدول).</div>
+</section>
+
+<section class="sec" id="draw" data-title="ارسم ⁦Q(t)⁩ و ⁦B(t)⁩ بنفسك" data-group="التدريب">
+<div class="sh"><span class="no">11</span><h2>ارسم ⁦Q(t)⁩ و ⁦B(t)⁩ بنفسك</h2></div>
+  <p class="prose">سؤال الامتحان «ارسم منحنيي Q(t) و B(t)». جرّب على مثال الملف، ثم اضغط «سؤال جديد».</p>
+  <div id="drw"></div>
+  <div class="co memo"><span class="t">طريقة الرسم على الورقة</span>1. اكتب أزمنة الأحداث على المحور x بالترتيب. 2. Q: خذ «Number in Queue» من كل صندوق وارسمه ثابتاً حتى الحدث التالي. 3. B: خذ «Server Status». 4. ارسم Q و B فوق بعض بنفس محور الزمن.</div>
+</section>
+
+<section class="sec" id="drill" data-title="تمارين لا تنتهي" data-group="التدريب">
+<div class="sh"><span class="no">12</span><h2>تمارين لا تنتهي</h2></div>
+  <p class="prose">كل مرة سؤال جديد بأرقام جديدة، بنفس شكل سؤال الامتحان. حله على المسودة بالصناديق، ثم اكتب النتائج.</p>
+  <div id="hd"></div>
+</section>
+<section class="sec" id="why" data-title="أسئلة «علّل» و«اشرح»" data-group="المراجعة"><div class="sh"><span class="no">13</span><h2>أسئلة «علّل» و«اشرح»</h2></div><p class="lead">جاوب بصوتك أولاً، ثم افتح الجواب وقارن.</p><div class="row"><button class="btn" id="whyAll">افتح الكل</button><button class="btn quiet" id="whyNone">أغلق الكل</button></div><div class="why" id="whyList"></div></section>
+<section class="sec" id="quiz" data-title="الاختبار الشامل" data-group="المراجعة"><div class="sh"><span class="no">14</span><h2>الاختبار الشامل</h2></div><p class="lead">«تدريب» يشرح كل جواب فوراً. «امتحان» يعطيك 20 سؤالاً بـ 15 دقيقة بلا مساعدة، وتطلع النتيجة بالآخر مع تحليل لكل قسم.</p><div class="lab" id="quizLab"><div class="lab-h"><div class="seg" id="qzMode"></div><div class="seg" id="qzPool"></div><span class="spacer"></span><button class="btn pri" id="qzStart">ابدأ</button></div><div id="qzBody"><p class="muted">اختر الوضع واضغط «ابدأ». الأزرار 1 إلى 4 تختار الجواب، و Enter ينقلك للسؤال التالي.</p></div></div><p id="qzHistory" class="muted small"></p></section>
+<section class="sec" id="cards" data-title="بطاقات الحفظ" data-group="المراجعة"><div class="sh"><span class="no">15</span><h2>بطاقات الحفظ</h2></div><p class="lead">البطاقة التي تعرفها تنتقل للصندوق التالي وتطلع لك أقل. التي نسيتها ترجع للصندوق الأول.</p><div class="lab deck"><div class="boxes" id="boxes"></div><button class="fc" id="fc" aria-label="اقلب البطاقة"><div class="in"><div class="face front" id="fcF"></div><div class="face back" id="fcB"></div></div></button><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="fcAgain"><kbd>1</kbd>لسا ما حفظتها</button><button class="btn pri" id="fcKnow"><kbd>2</kbd>أعرفها</button></div><p class="muted small" style="text-align:center" id="fcPos"></p><div class="row" style="justify-content:center"><button class="btn quiet" id="fcAll">راجع كل البطاقات</button><button class="btn quiet" id="fcResetBoxes">صفّر الصناديق</button></div></div></section>
+</div></div></div>
+
+<div class="ov" id="pal" role="dialog" aria-modal="true" aria-label="بحث"><div class="panel"><input id="palIn" placeholder="ابحث عن فكرة أو أمر" autocomplete="off"><div class="res" id="palRes"></div></div></div>
+<div class="ov" id="help" role="dialog" aria-modal="true" aria-label="الاختصارات"><div class="panel"><div class="pb">
+  <h3 style="margin-top:0">اختصارات لوحة المفاتيح</h3>
+  <div class="keys">
+    <span><kbd>J</kbd></span><span>القسم السابق</span>
+    <span><kbd>K</kbd></span><span>القسم التالي</span>
+    <span><kbd>Ctrl</kbd>+<kbd>K</kbd></span><span>بحث، أو اضغط <kbd>/</kbd></span>
+    <span><kbd>H</kbd></span><span>تسميع: إخفاء الأجوبة وإظهارها</span>
+    <span><kbd>F</kbd></span><span>وضع التركيز: قسم واحد بالشاشة</span>
+    <span><kbd>T</kbd></span><span>المظهر: تلقائي، فاتح، داكن</span>
+    <span><kbd>M</kbd></span><span>علّم القسم الحالي «متقن»</span>
+    <span><kbd>Space</kbd></span><span>بالبطاقات: قلب البطاقة</span>
+    <span><kbd>1</kbd>–<kbd>4</kbd></span><span>بالاختبار: اختيار الجواب</span>
+    <span><kbd>Esc</kbd></span><span>إغلاق النوافذ</span>
+  </div>
+  <div class="row end"><button class="btn" data-close>إغلاق</button></div>
+</div></div></div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><span id="toastA"></span></div>
+
+<script>
+const DATA={
+why:[
+ ['اشرح ماذا يحدث في حدث الوصول.','نولّد وصول الزبون التالي ونضعه في A. ثم نفحص المخدم: إذا مشغول نزيد عدد الزبائن في الرتل ونخزن زمن الوصول في Time of Arrival. إذا فارغ نحسب زمن خروج الزبون (D = clock + S)، نزيد Number delayed، ونجعل المخدم مشغولاً.'],
+ ['اشرح ماذا يحدث في حدث المغادرة.','نفحص الرتل: إذا فارغ نضع D = ∞ ونطفئ المخدم. إذا فيه زبائن ننقص عدد الزبائن 1، نحسب تأخير الزبون الداخل (clock − زمن وصوله) ونضيفه لـ Total delay، نزيد Number delayed، نجدول مغادرته D = clock + S، ونزيح الرتل للأمام.'],
+ ['علّل: لماذا نضع D = ∞ في البداية؟','لأننا لا نعرف متى سيقع حدث المغادرة، ونحن نختار الحدث ذو الزمن الأقل، والحدث الأول حتماً وصول (t₁ < ∞).'],
+ ['كيف نحسب المساحة تحت Q(t) تطبيقياً؟','Area Under Q(t) الجديدة = القديمة + (clock − زمن آخر حدث) × عدد الزبائن في الرتل في الحالة السابقة.'],
+ ['اكتب قوانين مقاييس الأداء.','q̂(n) = Area Q / T(n)، û(n) = Area B / T(n)، d̂(n) = Total delay / n.'],
+ ['ما الفرق بين Inter arrival Times و arrival Times في السؤال؟','Inter arrival Times هي A: نجمعها تراكمياً لنحصل على t. arrival Times هي t نفسها: نأخذها كما هي.'],
+ ['كيف نحسب انتظار الزبون مع مخدمين؟','إذا أحد المخدمين فارغ الانتظار 0. إذا كلاهما مشغول: الانتظار = أصغر زمن مغادرة بين المخدمين − زمن وصول الزبون.']],
+quiz:[
+ ['algo','عند حدث وصول والمخدم مشغول:',['نزيد عدد الزبائن في الرتل ونخزن زمن الوصول','نحسب زمن خروج الزبون','نضع D = ∞','نطفئ المخدم'],0,'الفرع «مشغول» للوصول.'],
+ ['algo','عند حدث مغادرة والرتل فارغ:',['نضع زمن المغادرة ∞ ونطفئ السيرفر','نزيد Number delayed','نزيح الرتل','نولّد وصولاً جديداً'],0,'لا يوجد زبون يدخل الخدمة.'],
+ ['algo','أول شيء يتم في حدث الوصول:',['توليد وصول الزبون التالي','فحص الرتل','حساب التأخير','إطفاء المخدم'],0,'«الي بعدي».'],
+ ['recap','بمثال n = 6، زمن مغادرة الزبون 5:',['8.6','4.9','9.2','4.0'],0,'وصل 4.0، انتظر حتى 4.9، خدمته 3.7.'],
+ ['recap','بنفس المثال t₆ =',['5.6','5.8','7.2','4.0'],0,'4.0 + A₆ = 4.0 + 1.6.'],
+ ['curves','محور y في منحني B(t):',['1 إذا المخدم مشغول عند هذا الحدث، 0 إذا فارغ','عدد الزبائن في الرتل','زمن الحدث','عدد الزبائن المخدومين'],0,'مشغولية المخدم.'],
+ ['curves','محور x في منحني Q(t):',['تسلسل أزمنة الأحداث','عدد الزبائن','رقم الزبون','زمن الخدمة'],0,'و y طول الرتل.'],
+ ['area','الصندوق السابق: clock = 2.1، Q = 2، Area Q = 0.5. الحدث التالي عند 2.4. Area Q الجديدة:',['1.1','0.5','1.4','0.8'],0,'0.5 + (2.4 − 2.1) × 2.'],
+ ['area','في قانون المساحة نضرب بقيمة Q:',['من الصندوق السابق','من الصندوق الحالي','دائماً 1','المتوسط'],0,'القيمة كانت ثابتة طوال الفترة من الحدث السابق.'],
+ ['area','الصندوق السابق: clock = 3.3، B = 0، Area B = 2.9. الحدث التالي عند 3.8. Area B الجديدة:',['2.9','3.4','0.5','3.8'],0,'المخدم كان فارغاً: 2.9 + 0.5 × 0.'],
+ ['box','حجرة A في لائحة الأحداث:',['زمن وصول الزبون القادم','زمن مغادرة الزبون الحالي','زمن آخر حدث','عدد الزبائن'],0,'و D زمن مغادرة الزبون قيد الخدمة.'],
+ ['box','إذا سحبنا حدث مغادرة D ولا يوجد زبون ينتظر:',['نضع ∞ في D','نضع 0 في D','نضع زمن الوصول التالي','نترك القيمة القديمة'],0,'ملاحظة مهمة بالملف.'],
+ ['box','Time of Last Event هو:',['زمن آخر حدث تم تنفيذه','زمن الحدث القادم','زمن نهاية المحاكاة','زمن آخر وصول'],0,'يستخدم في حساب المساحة.'],
+ ['init','في الحالة الابتدائية:',['كل القيم صفرية ما عدا لائحة الأحداث','كل القيم ∞','A = ∞ و D = 0','clock = A₁'],0,'A = t₁ و D = ∞.'],
+ ['init','بعد وصول الزبون الأول (0.4) بمثال الملف، Number delayed =',['1','0','2','0.4'],0,'انتظاره 0 ودخل الخدمة.'],
+ ['walk','بمثال n = 6، بعد الحدث 3.1 قيمة Total delay:',['1.8','0.8','2.7','1.0'],0,'0.8 للزبون 2 و 1.0 للزبون 3.'],
+ ['walk','عند 3.3 بمثال n = 6:',['المخدم يصير 0 و D = ∞','يدخل زبون جديد للخدمة','A = ∞','Number delayed = 4'],0,'مغادرة الزبون 3 والرتل فارغ.'],
+ ['walk','بعد الحدث 7.2 Number in Queue =',['3','2','1','0'],0,'5.6 و 5.8 و 7.2 ينتظرون، الخامس بالخدمة حتى 8.6.'],
+ ['stats','d̂(n) يساوي:',['Total delay / n','Area Q / T(n)','Area B / T(n)','Total delay / T(n)'],0,'التأخير يُقسم على العدد.'],
+ ['stats','û(n) بمثال الملف:',['7.7 / 8.6','9.9 / 8.6','5.7 / 6','8.6 / 7.7'],0,'Area B / T(n).'],
+ ['stats','أعطى السؤال arrival Times:',['نأخذها كما هي','نجمعها تراكمياً','نطرحها من t₀','نضربها بـ S'],0,'Inter arrival Times هي التي نجمعها.'],
+ ['ex3','في تمرين n = 3، T(n) =',['2.0','2.4','1.2','3'],0,'عند 2.0 بدأ الزبون 3 خدمته فصار Number delayed = 3.'],
+ ['ex3','في تمرين n = 3، q̂(3) =',['0.6','0.367','0.9','1.2'],0,'1.2 / 2.0.'],
+ ['two','بالمخدمين، الزبون 2 وصل 2.3 والأول بالخدمة حتى 2.5، D₂ =',['0 لأن المخدم الثاني فارغ','0.2','2.5','0.1'],0,'نفحص المخدمين.'],
+ ['two','بالمخدمين، D₅ =',['C₃ − t₅ = 0.3','C₄ − t₅ = 0.7','0','C₅ − t₅'],0,'نختار أصغر زمن مغادرة: C₃ = 3.6 < C₄ = 4.'],
+ ['two','إذا ذكر السؤال رتلين نضيف للصندوق:',['num in Queue2 و Queue2 و Area Q2(t)','Server3','D3','لا شيء'],0,'ملاحظة الملف.'],
+ ['draw','Q(t) بين 5.8 و 7.2 بمثال n = 6:',['2','1','3','0'],0,'الزبونان 5.6 و 5.8 ينتظران.'],
+ ['draw','B(t) بين 3.3 و 3.8:',['0','1','2','3.3'],0,'الفترة الوحيدة التي المخدم فارغ فيها بعد 0.4.'],
+ ['drill','Number delayed يزيد عند:',['وصول لمخدم فارغ، ومغادرة والرتل غير فارغ','كل وصول','كل مغادرة','مغادرة والرتل فارغ'],0,'يزيد عندما يبدأ زبون خدمته.'],
+ ['drill','ينتهي السؤال «تنتهي المحاكاة عند n = 4» عندما:',['Number delayed يصير 4','يغادر الزبون 4','يصل الزبون 4','clock = 4'],0,'نفس شرط while في الكود: num_custs_delayed < num_delays_required.']],
+cards:[
+ ['وصول + مخدم مشغول','زيادة عدد الزبائن في الرتل، تخزين زمن الوصول'],
+ ['وصول + مخدم فارغ','حساب زمن خروج الزبون، زيادة Number delayed، المخدم = 1'],
+ ['مغادرة + رتل فيه زبائن','إنقاص الرتل، إزاحة الرتل، حساب التأخير، جدولة المغادرة، زيادة Number delayed'],
+ ['مغادرة + رتل فارغ','D = ∞، المخدم = 0'],
+ ['Area Q الجديدة','القديمة + (clock − Time of Last Event) × Q السابق'],
+ ['q̂(n)','Area Q / T(n)'],['û(n)','Area B / T(n)'],['d̂(n)','Total delay / n'],
+ ['أجزاء الصندوق','System، System State (Server Status، Number in Queue، Time of Arrival، Time of Last Event)، Clock، Event List (A، D)، Statistical Counters (Number delayed، Total delay، Area Q، Area B)'],
+ ['D بالبداية','∞ لأننا لا نعرف متى المغادرة والحدث الأول حتماً وصول'],
+ ['مخدمان وكلاهما مشغول','الانتظار = أصغر زمن مغادرة − زمن الوصول'],
+ ['Inter arrival Times','نجمعها تراكمياً']]};
+(()=>{const iso=s=>{s=s.split(/(`[^`]+`)/).map(p=>p[0]==='`'?'\u2066'+p.slice(1,-1)+'\u2069':p.replace(/[A-Za-z][\w =.&,;"%\-<>+]*(?:\([^()\u0600-\u06FF]*\)|\{[^\u0600-\u06FF]*\})+[;})]*/g,m=>'\u2066'+m+'\u2069')).join('');return /[\u0600-\u06FF\u2066]/.test(s)?s:'\u2066'+s+'\u2069'};DATA.why=DATA.why.map(a=>a.map(iso));DATA.cards=DATA.cards.map(a=>a.map(iso));DATA.quiz.forEach(q=>{q[1]=iso(q[1]);q[2]=q[2].map(iso);q[4]=iso(q[4])})})();
+</script>
+<script>
+/* Finds the code runs inside Arabic text that need a left-to-right wrapper: `cat >`, `-r`, `./k`, `n = fork()`, `Ctrl+C`, `D−`.
+   Returns [start, end] pairs. Plain words and sentence punctuation stay outside. Used by the page engine and by build.mjs. */
+const codeRuns=t=>{const out=[];
+  for(const m of t.matchAll(/[!-~−]+(?: [!-~−]+)*/g)){let at=m.index;
+    for(const piece of m[0].split(/(?<=[\w)][.:;!?]) (?=\S)/)){let s=piece,i=at;at+=piece.length+1;
+      for(let p=null;p!==s;){p=s;
+        const lead=s.match(/^(?:[,:;"'!?\s]+|[=+*\/−-] +)/)||(s[0]==='('&&!(s.includes(')')&&s.indexOf(')')<s.length-1)&&['(']);
+        if(lead){s=s.slice(lead[0].length);i+=lead[0].length}
+        s=s.replace(/(?: [=(]|[,:"'!?\s])+$/,'').replace(/\($/,'');
+        if(/\.$/.test(s)&&!/(^|[\s\/])\.+$/.test(s))s=s.slice(0,-1);
+        if(/;$/.test(s)&&!/[)\w];$/.test(s))s=s.slice(0,-1);
+        if(s.endsWith(')')&&s.split(')').length>s.split('(').length)s=s.slice(0,-1)}
+      if(s.length>1&&/[A-Za-z]|^[-+−]\d/.test(s)&&/[^A-Za-z0-9 ,]/.test(s))out.push([i,i+s.length])}}
+  return out};
+
+(()=>{
+'use strict';
+window.__errs=[];window.addEventListener('error',e=>{window.__errs.push(e.message);document.body.dataset.err=window.__errs.join(' | ')});
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const LEC=document.body.dataset.lecture;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store={get(k,d){try{const v=localStorage.getItem(`study:${LEC}:${k}`);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(`study:${LEC}:${k}`,JSON.stringify(v))}catch(e){}}};
+const gget=(k,d)=>{try{const v=localStorage.getItem('study:'+k);return v==null?d:v}catch(e){return d}}, gset=(k,v)=>{try{localStorage.setItem('study:'+k,v)}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const P={search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ focus:'<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" fill="currentColor"/>',
+ print:'<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/>',key:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',play:'<path d="M7 4v16l13-8z" fill="currentColor"/>',pause:'<path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/>',
+ next:'<path d="M15 6l-6 6 6 6"/>',prev:'<path d="M9 6l6 6-6 6"/>',restart:'<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>',
+ hand:'<path d="M8 13V5a2 2 0 0 1 4 0v6M12 11V4a2 2 0 0 1 4 0v7M16 11V7a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3l-3-5a2 2 0 0 1 3-2l2 2"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',plug:'<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',tree:'<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5 5 16.5M12 11.5l7 5"/>',
+ wave:'<path d="M2 12h3l2-6 4 12 3-9 2 3h6"/>',route:'<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.5"/>',
+ game:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/>',bits:'<rect x="3" y="7" width="4" height="10" rx="1"/><rect x="10" y="7" width="4" height="10" rx="1"/><rect x="17" y="7" width="4" height="10" rx="1"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'};
+const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||''}</svg>`;
+$$('[data-i]').forEach(e=>e.outerHTML=icon(e.dataset.i));
+$('#bMenu').innerHTML=icon('menu');
+
+let tT;
+const hideToast=()=>$('#toast').classList.remove('show');
+function toast(msg,act,fn){$('#toastT').textContent=msg;const a=$('#toastA');a.innerHTML='';
+  if(act){const b=document.createElement('button');b.className='btn';b.textContent=act;b.onclick=()=>{fn();hideToast()};a.appendChild(b)}
+  $('#toast').classList.add('show');clearTimeout(tT);tT=setTimeout(hideToast,act?9000:2600)}
+
+function Seg(el,opts,val,onChange){el.setAttribute('role','radiogroup');let cur=String(val);
+  el.innerHTML=opts.map(([v,l])=>`<button type="button" role="radio" data-v="${esc(v)}">${l}</button>`).join('');
+  const btns=$$('button',el);
+  const set=(v,fire=true)=>{cur=String(v);btns.forEach(b=>{const on=b.dataset.v===cur;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1});
+    if(!btns.some(b=>b.tabIndex===0))btns[0].tabIndex=0;if(fire&&onChange)onChange(cur)};
+  btns.forEach((b,i)=>{b.onclick=()=>set(b.dataset.v);b.onkeydown=e=>{const d=e.key==='ArrowLeft'?1:e.key==='ArrowRight'?-1:0;if(!d)return;e.preventDefault();e.stopPropagation();const n=btns[(i+d+btns.length)%btns.length];n.focus();set(n.dataset.v)}});
+  set(cur,false);return{set,get:()=>cur}}
+
+/* theme */
+const root=document.documentElement;
+function applyTheme(p){const d=p==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p;root.dataset.theme=d;root.dataset.pref=p;
+  const lab={auto:'تلقائي',light:'فاتح',dark:'داكن'}[p];const b=$('#bTheme');b.innerHTML=icon(p==='auto'?'auto':p==='dark'?'moon':'sun');b.title=`المظهر: ${lab} (T)`;b.setAttribute('aria-label',`المظهر: ${lab}`)}
+function cycleTheme(){const o=['auto','light','dark'];const n=o[(o.indexOf(root.dataset.pref||'auto')+1)%3];gset('theme',n);applyTheme(n);toast('المظهر: '+{auto:'تلقائي حسب الجهاز',light:'فاتح',dark:'داكن'}[n])}
+applyTheme(root.dataset.pref||'auto');
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if((root.dataset.pref||'auto')==='auto')applyTheme('auto')});
+$('#bTheme').onclick=cycleTheme;
+
+/* sections, nav, progress */
+const secs=$$('section.sec');
+const masterable=secs.filter(s=>!s.hasAttribute('data-nomaster'));
+let done=store.get('done',null);
+if(!done)done={};
+const visited=store.get('visited',{});
+const qstats=store.get('quiz',{});
+const secTitle=s=>s.dataset.title;
+let g='',navH='';secs.forEach(s=>{if(s.dataset.group!==g){g=s.dataset.group;navH+=`<div class="navgrp">${g}</div>`}
+  const no=$('.no',s);navH+=`<a class="navlink" href="#${s.id}" data-s="${s.id}"><span class="st"></span><span class="n">${no?no.textContent:''}</span><span>${secTitle(s)}</span></a>`});
+$('#nav').innerHTML=navH;
+$('#mapGrid').innerHTML=secs.filter(s=>s.id!=='map').map(s=>`<a href="#${s.id}"><b>${$('.no',s).textContent} ${secTitle(s)}</b><span>${s.dataset.group}</span></a>`).join('');
+masterable.forEach(s=>{const f=document.createElement('div');f.className='sf';const ix=secs.indexOf(s),prev=secs[ix-1],next=secs[ix+1];
+  f.innerHTML=`<label class="switch"><input type="checkbox" data-master="${s.id}">أتقنت هذا القسم</label><span class="spacer"></span>`+
+   (prev?`<a class="btn quiet" href="#${prev.id}">${icon('prev')}${secTitle(prev)}</a>`:'')+(next?`<a class="btn" href="#${next.id}">${secTitle(next)}${icon('next')}</a>`:'');
+  s.appendChild(f)});
+$$('[data-master]').forEach(cb=>{cb.checked=!!done[cb.dataset.master];cb.onchange=()=>setDone(cb.dataset.master,cb.checked)});
+function setDone(id,v){done[id]=v;store.set('done',done);const cb=$(`[data-master="${id}"]`);if(cb)cb.checked=v;refresh();if(v)toast('أتقنت: '+secTitle($('#'+id)))}
+function secAcc(id){let r=0,w=0;DATA.quiz.forEach((q,i)=>{if(q[0]===id&&qstats[i]){r+=qstats[i].r;w+=qstats[i].w}});return{r,w}}
+const isWeak=id=>{const a=secAcc(id);return a.r+a.w>=2&&a.r/(a.r+a.w)<.7};
+function refresh(){const n=masterable.length,d=masterable.filter(s=>done[s.id]).length;
+  $('#mDone').textContent=`${d}/${n}`;$('#ring').style.strokeDashoffset=113.1*(1-d/n);$('#progbar').style.width=(d/n*100)+'%';
+  let R=0,W=0;Object.values(qstats).forEach(s=>{R+=s.r;W+=s.w});
+  $('#mQuiz').textContent=R+W?`دقة الاختبار: ${Math.round(R/(R+W)*100)}% من ${R+W} جواب`:'دقة الاختبار: لا يوجد بعد';
+  $$('.navlink').forEach(a=>{const id=a.dataset.s;a.classList.toggle('done',!!done[id]);a.classList.toggle('visited',!!visited[id]);
+    const wk=isWeak(id);a.classList.toggle('weak',wk);a.title=wk?'قسم ضعيف بالاختبار: راجعه':''})}
+refresh();
+let curId=secs[0].id;
+function setCur(id){if(!id||!$('#'+id))return;curId=id;const s=$('#'+id);secs.forEach(x=>x.classList.toggle('cur',x.id===id));
+  $$('.navlink').forEach(a=>a.classList.toggle('active',a.dataset.s===id));
+  $('#curTitle').textContent=($('.no',s)?$('.no',s).textContent+'  ':'')+secTitle(s);
+  if(!visited[id]){visited[id]=1;store.set('visited',visited);refresh()}store.set('pos',id)}
+const io=new IntersectionObserver(es=>{if(document.body.classList.contains('focus'))return;es.forEach(e=>{if(e.isIntersecting)setCur(e.target.id)})},{rootMargin:'-35% 0px -60% 0px'});
+secs.forEach(s=>io.observe(s));
+setCur(curId);
+function go(id){const s=$('#'+id);if(!s)return;document.body.classList.remove('navopen');
+  if(document.body.classList.contains('focus')){setCur(id);scrollTo({top:0,behavior:'auto'})}else{s.scrollIntoView({behavior:RM?'auto':'smooth'});setCur(id)}
+  history.replaceState(null,'','#'+id)}
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(!id||!$('#'+id))return;e.preventDefault();go(id)});
+const step=d=>{const i=secs.findIndex(s=>s.id===curId);go(secs[Math.min(secs.length-1,Math.max(0,i+d))].id)};
+$('#bMenu').onclick=()=>document.body.classList.toggle('navopen');$('#scrim').onclick=()=>document.body.classList.remove('navopen');
+function toggleFocus(){const on=document.body.classList.toggle('focus');$('#bFocus').setAttribute('aria-pressed',on);setCur(curId);if(on)scrollTo({top:0});else go(curId);toast(on?'وضع التركيز: قسم واحد بالشاشة. K للتالي، J للسابق، وزر القائمة يفتح الأقسام':'وضع التركيز متوقف')}
+$('#bFocus').onclick=toggleFocus;
+function setRecall(on){document.body.classList.toggle('recall',on);$('#bRecall').setAttribute('aria-pressed',on);
+  $$('[data-answer]').forEach(e=>{e.classList.remove('shown');if(on){e.tabIndex=0;e.setAttribute('role','button')}else{e.removeAttribute('tabindex');e.removeAttribute('role')}});gset('recall',on?'1':'0')}
+const toggleRecall=()=>{const on=!document.body.classList.contains('recall');setRecall(on);toast(on?'التسميع شغّال: اضغط أي جواب مخفي لتكشفه':'الأجوبة ظاهرة')};
+$('#bRecall').onclick=toggleRecall;
+if($('#cmpRecall'))$('#cmpRecall').onclick=()=>{setRecall(true);toast('التسميع شغّال. اضغط الخلايا بعد ما تقول الجواب')};
+document.addEventListener('click',e=>{if(!document.body.classList.contains('recall'))return;const a=e.target.closest('[data-answer]:not(.shown)');if(a){e.preventDefault();e.stopPropagation();a.classList.add('shown')}},true);
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('[data-answer]:not(.shown)')&&document.body.classList.contains('recall')){e.preventDefault();t.classList.add('shown')}});
+if(gget('recall','0')==='1')setRecall(true);
+$('#bPrint').onclick=()=>window.print();
+addEventListener('beforeprint',()=>$$('details').forEach(d=>{d.dataset.wo=d.open?'1':'0';d.open=true}));
+addEventListener('afterprint',()=>$$('details').forEach(d=>{if(d.dataset.wo)d.open=d.dataset.wo==='1'}));
+
+/* overlays + palette */
+const openOv=id=>$('#'+id).classList.add('open'), closeAll=()=>$$('.ov').forEach(o=>o.classList.remove('open'));
+$$('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeAll()}));
+$('#bHelp').onclick=()=>openOv('help');
+const norm=s=>s.toLowerCase().replace(/[ً-ْٰـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const IDX=[];secs.forEach(s=>{IDX.push({t:secTitle(s),sub:'قسم',id:s.id});$$('h3,.card h4,.fix h4,.lab-h .ttl',s).forEach(h=>IDX.push({t:h.textContent.trim(),sub:secTitle(s),el:h}))});
+DATA.why.forEach(w=>IDX.push({t:w[0],sub:'علّل وقارن',why:w[0]}));DATA.cards.forEach((c,i)=>IDX.push({t:c[0]+': '+c[1].slice(0,70),sub:'بطاقة حفظ',card:i}));
+IDX.forEach(x=>x.n=norm(x.t+' '+x.sub));
+let palSel=0,palList=[];
+function palRender(){const terms=norm($('#palIn').value.trim()).split(/\s+/).filter(Boolean);
+  palList=(terms.length?IDX.filter(x=>terms.every(t=>x.n.includes(t))):IDX.filter(x=>x.sub==='قسم')).slice(0,14);palSel=0;
+  $('#palRes').innerHTML=palList.length?palList.map((x,i)=>`<button data-i="${i}" class="${i?'':'on'}">${esc(x.t)}<small>${esc(x.sub)}</small></button>`).join(''):'<p class="muted" style="padding:8px 12px">ما في نتيجة. جرّب كلمة أقصر.</p>';
+  $$('#palRes button').forEach(b=>b.onclick=()=>palGo(+b.dataset.i))}
+function flash(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
+function palGo(i){const x=palList[i];if(!x)return;closeAll();
+  if(x.id)return go(x.id);
+  if(x.why){go('why');const d=$$('#whyList details').find(d=>$('summary',d).textContent===x.why);if(d){d.open=true;setTimeout(()=>{d.scrollIntoView({block:'center'});flash(d)},RM?0:450)}return}
+  if(x.card!=null){go('cards');deckJump(x.card);return}
+  go(x.el.closest('section').id);setTimeout(()=>{x.el.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'});flash(x.el)},RM?0:450)}
+function openPal(){openOv('pal');$('#palIn').value='';palRender();setTimeout(()=>$('#palIn').focus(),20)}
+$('#bSearch').onclick=openPal;$('#palIn').oninput=palRender;
+$('#palIn').onkeydown=e=>{const bs=$$('#palRes button');if(!bs.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();palSel=(palSel+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle('on',i===palSel));bs[palSel].scrollIntoView({block:'nearest'})}if(e.key==='Enter'){e.preventDefault();palGo(palSel)}};
+
+/* keyboard */
+let keyScope=null;
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPal();return}
+  if(e.key==='Escape'){closeAll();document.body.classList.remove('navopen');return}
+  if($('.ov.open'))return;
+  const t=e.target instanceof Element?e.target:document.body;if(t.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;
+  const inBtn=t.matches('button,a,[role=button],[role=radio]');
+  if(keyScope&&keyScope(e,inBtn))return;
+  const k=e.key.toLowerCase();
+  if(k==='j')step(-1);else if(k==='k')step(1);else if(k==='t')cycleTheme();else if(k==='f')toggleFocus();else if(k==='h')toggleRecall();
+  else if(k==='m'){if(!$('#'+curId).hasAttribute('data-nomaster'))setDone(curId,!done[curId])}
+  else if(k==='/'){e.preventDefault();openPal()}else if(e.key==='?')openOv('help')});
+
+/* questions */
+function renderQ(host,q,{feedback=true,onAnswer}={}){const order=shuffle([0,1,2,3]);
+  host.innerHTML=`<div class="qq">${esc(q[1])}</div><div class="opts">${order.map((k,i)=>`<button class="opt" data-k="${k}"><span class="k">${i+1}</span><span>${esc(q[2][k])}</span></button>`).join('')}</div><div class="fb" aria-live="polite"></div>`;
+  let answered=false;
+  const pick=b=>{if(answered)return;answered=true;const k=+b.dataset.k,ok=k===q[3];
+    if(feedback){b.classList.add(ok?'ok':'no');if(!ok)$$('.opt',host).find(x=>+x.dataset.k===q[3]).classList.add('ok');
+      const fb=$('.fb',host);fb.className='fb '+(ok?'ok':'no');fb.innerHTML=`<b class="h">${ok?'صح':'الجواب: '+esc(q[2][q[3]])}</b>${esc(q[4])}`}
+    else b.classList.add('sel');
+    $$('.opt',host).forEach(x=>x.disabled=true);onAnswer&&onAnswer(ok,k)};
+  $$('.opt',host).forEach(b=>b.onclick=()=>pick(b));
+  return{pickNum:n=>{const b=$$('.opt',host)[n-1];if(b)pick(b)}}}
+function record(i,ok){const s=qstats[i]||{r:0,w:0};ok?s.r++:s.w++;qstats[i]=s;store.set('quiz',qstats);refresh()}
+
+/* mini-checks */
+masterable.forEach(s=>{const pool=DATA.quiz.map((q,i)=>[q,i]).filter(([q])=>q[0]===s.id);if(pool.length<2)return;
+  const box=document.createElement('div');box.className='mc no-print';s.insertBefore(box,$('.sf',s));
+  const run=()=>{const pick=shuffle(pool).slice(0,2);let got=0,n=0;
+    box.innerHTML=`<div class="mch"><b>تحقق سريع</b><span class="muted small">جاوب السؤالين صح ليتعلّم القسم «متقن».</span><span class="spacer"></span><button class="btn quiet" data-re>أسئلة أخرى</button></div><div class="mcq"></div><div class="mcq"></div><div class="mcr" aria-live="polite"></div>`;
+    $('[data-re]',box).onclick=run;
+    $$('.mcq',box).forEach((h,j)=>renderQ(h,pick[j][0],{onAnswer:ok=>{record(pick[j][1],ok);n++;if(ok)got++;if(n===2){
+      $('.mcr',box).innerHTML=got===2?`<span class="verdict ok">2 من 2. علّمت القسم «متقن».</span>`:`<span class="verdict no">${got} من 2. راجع القسم ثم جرّب أسئلة أخرى.</span>`;if(got===2&&!done[s.id])setDone(s.id,true)}}}))};
+  run()});
+
+/* mini games */
+function miniGame(host,scoreEl,items,optsFor){let order=shuffle(items),i=0,sc=0,an=0;
+  const show=()=>{const [q,a,e]=order[i];const opts=optsFor(a);
+    host.innerHTML=`<div class="qmeta">${i+1} من ${order.length}</div><div class="qq">${q}</div><div class="opts">${opts.map((o,j)=>`<button class="opt" data-o="${o}"><span class="k">${j+1}</span><span class="en">${o}</span></button>`).join('')}</div><div class="fb" aria-live="polite"></div><div class="row end"><button class="btn" data-nx disabled>التالي</button></div>`;
+    const nx=$('[data-nx]',host);
+    $$('.opt',host).forEach(b=>b.onclick=()=>{const ok=b.dataset.o===a;an++;if(ok)sc++;b.classList.add(ok?'ok':'no');if(!ok)$$('.opt',host).find(x=>x.dataset.o===a).classList.add('ok');
+      $$('.opt',host).forEach(x=>x.disabled=true);const fb=$('.fb',host);fb.className='fb '+(ok?'ok':'no');fb.innerHTML=`<b class="h">${ok?'صح':'الجواب: '+a}</b>${e}`;
+      scoreEl.textContent=`${sc} من ${an}`;nx.disabled=false;nx.focus({preventScroll:true})});
+    nx.onclick=()=>{i++;if(i>=order.length){host.innerHTML=`<p class="qq">انتهت الجولة: ${sc} من ${an}.</p><button class="btn pri" data-again>جولة جديدة</button>`;$('[data-again]',host).onclick=()=>{order=shuffle(items);i=0;sc=0;an=0;scoreEl.textContent='';show()};return}show()}};
+  show()}
+/* Queueing simulation core for the queueing theory course (نظرية الأرتال).
+   QS.sim  : next-event simulation of a FIFO (or LIFO) queue with c servers, the same logic as mm1.c in the course.
+             Interarrival list A (A1 counts from t0), service list S by customer number.
+             stop: {delays:n} like num_delays_required, or {time:T} like mm1alt.c (end event type 3).
+   QS.rr   : round-robin CPU (time-shared computer model, lecture 4) for a fixed set of jobs.
+   QS.gen  : random hand-simulation problem without ties.
+   Every number is rounded to 1e-6 so 0.1+0.2 prints 0.3. Checked against gcc runs of mm1.c in test.cjs. */
+const QS=(()=>{
+const INF=1e30,r=x=>Math.round(x*1e6)/1e6;
+const f=(x,d=3)=>x==null?'':x>=1e29?'∞':String(+(+x).toFixed(d));
+function sim({A,S,t0=0,servers=1,stop={delays:6},disc='FIFO',qlimit=100,svc='cust'}){
+  /* svc 'cust': S[i] belongs to customer i (hand simulation). 'start': next S when a service starts (what expon() does in mm1.c) */
+  let iS=0;const gS=id=>svc==='start'?S[iS]:S[id-1],tS=()=>{if(svc==='start')iS++};
+  const c=servers,st=Array(c).fill(0),inS=Array(c).fill(0),D=Array(c).fill(INF),aB=Array(c).fill(0),custs=[],steps=[];
+  let clock=t0,last=t0,q=[],ia=0,nd=0,td=0,aQ=0,ev=0,err='';
+  let An=A.length?r(t0+A[ia++]):INF,Aid=1;
+  const snap=o=>steps.push({...o,clock,st:[...st],inS:[...inS],q:q.map(x=>({...x})),A:An,Aid,D:[...D],nd,td,aQ,aB:[...aB],last});
+  snap({type:'init',ev:0});
+  const endT=stop.time!=null?stop.time:INF;
+  while(!(stop.delays!=null&&nd>=stop.delays)){
+    let m=An,type='arr',k=-1;
+    for(let j=0;j<c;j++)if(D[j]<m){m=D[j];type='dep';k=j}
+    if(endT<m){m=endT;type='end'}
+    if(m>=1e29){err='لائحة الأحداث فارغة';break}
+    const prevQ=q.length,prevSt=[...st],prevAQ=aQ,prevAB=[...aB],dt=r(m-last),prevLast=last;
+    clock=m;aQ=r(aQ+prevQ*dt);for(let j=0;j<c;j++)aB[j]=r(aB[j]+st[j]*dt);last=clock;ev++;
+    const info={type,ev,dt,prevQ,prevSt,prevAQ,prevAB,prevLast};
+    if(type==='end'){snap(info);break}
+    if(type==='arr'){const id=Aid;custs[id]={id,t:clock,A:A[id-1]};info.id=id;An=ia<A.length?r(clock+A[ia++]):INF;Aid=id+1;
+      const free=st.indexOf(0);
+      if(free<0){q.push({id,t:clock});info.branch='busy';if(q.length>qlimit){err='overflow';snap(info);break}}
+      else{const sv=gS(id);if(sv==null){err=`زمن خدمة الزبون ${id} غير معطى`;snap(info);break}tS();
+        st[free]=1;inS[free]=id;nd++;Object.assign(custs[id],{start:clock,D:0,S:sv,server:free});D[free]=r(clock+sv);custs[id].C=D[free];info.branch='idle';info.k=free}}
+    else{const id=inS[k];custs[id].done=clock;info.id=id;info.k=k;
+      if(!q.length){st[k]=0;inS[k]=0;D[k]=INF;info.branch='empty'}
+      else{const x=disc==='LIFO'?q.pop():q.shift(),sv=gS(x.id);if(sv==null){err=`زمن خدمة الزبون ${x.id} غير معطى`;snap(info);break}tS();
+        const d=r(clock-x.t);td=r(td+d);nd++;inS[k]=x.id;Object.assign(custs[x.id],{start:clock,D:d,S:sv,server:k});D[k]=r(clock+sv);custs[x.id].C=D[k];
+        info.branch='next';info.next=x.id;info.delay=d}}
+    snap(info);if(ev>600){err='too long';break}}
+  const T=clock;
+  return{steps,custs,T,nd,td,aQ,aB,servers:c,err,d:nd?td/nd:0,qh:T>t0?aQ/(T-t0):0,u:aB.map(b=>T>t0?b/(T-t0):0)}}
+/* per customer table like lecture 1 (t, D, C), computed from the formulas, not from the event list */
+function table({A,S,t0=0,servers=1,n}){const rows=[],free=Array(servers).fill(t0);let t=t0;n=n||Math.min(A.length,S.length);
+  for(let i=0;i<n;i++){t=r(t+A[i]);let k=0;for(let j=1;j<servers;j++)if(free[j]<free[k])k=j;const D=r(Math.max(0,free[k]-t)),C=r(t+D+S[i]);free[k]=C;rows.push({i:i+1,A:A[i],t,S:S[i],D,C,server:k})}return rows}
+/* event names e1, e2, ... in the order they happen */
+const evName=s=>s.type==='arr'?`وصول الزبون ${s.id}`:s.type==='dep'?`مغادرة الزبون ${s.id}`:'نهاية المحاكاة';
+/* round robin, lecture 4. jobs [{t:arrival, s:service}] */
+function rr({jobs,q=0.1,swap=0.015,need}){need=need||jobs.length;const steps=[],ev=[];let clock=0,queue=[],cpu=null,done=0,resp=[];
+  jobs.forEach((j,i)=>ev.push({t:j.t,type:'arr',id:i+1}));
+  const sched=(t,type,id)=>{ev.push({t:r(t),type,id});ev.sort((a,b)=>a.t-b.t||(a.type==='arr'?-1:1))};ev.sort((a,b)=>a.t-b.t);
+  const snap=o=>steps.push({...o,clock,queue:queue.map(x=>({...x})),cpu:cpu&&{...cpu},ev:ev.map(x=>({...x})),done,resp:[...resp]});
+  const start=()=>{const x=queue.shift();const rt=r(q<x.s?q+swap:x.s+swap);const note=`نبدأ Job ${x.id}: <bdi dir="ltr" class="mono">${q<x.s?`q = ${f(q)} &lt; s = ${f(x.s)}`:`s = ${f(x.s)} ≤ q = ${f(q)}`}</bdi> ⇐ <bdi dir="ltr" class="mono">run_time = ${q<x.s?'q':'s'} + τ = ${f(rt)}</bdi>`;x.s=r(x.s-q);cpu=x;sched(clock+rt,'end',x.id);return note};
+  snap({type:'init'});
+  while(ev.length&&done<need){const e=ev.shift();clock=e.t;let say='';
+    if(e.type==='arr'){const j=jobs[e.id-1];queue.push({id:e.id,arr:clock,s:j.s});say=`وصل Job ${e.id} (<bdi dir="ltr">s = ${f(j.s)}</bdi>) ووُضع آخر الرتل.`;if(!cpu)say+=' الـ CPU فارغ، نبدأ دورة: '+start()}
+    else{const x=cpu;cpu=null;if(x.s>1e-9){queue.push(x);say=`انتهت دورة Job ${x.id}. بقي له ${f(x.s)}، يرجع لآخر الرتل. `+start()}
+      else{done++;const R=r(clock-x.arr);resp.push([x.id,R]);say=`انتهت دورة Job ${x.id} وخلص (الباقي ${f(x.s)} ≤ 0). زمن الاستجابة <bdi dir="ltr" class="mono">= ${f(clock)} − ${f(x.arr)} = ${f(R)}</bdi>.`;
+        if(done>=need)say+=' عدد الـ Jobs المطلوب اكتمل: نهاية المحاكاة.';else if(queue.length)say+=' الرتل غير فارغ: '+start()}}
+    snap({type:e.type,id:e.id,say})}
+  return{steps,resp}}
+/* random problem: interarrivals and services with one decimal, no two events at the same time, at least one wait */
+function gen({n=4,servers=1,stop}={}){const R=(a,b)=>(a+Math.floor(Math.random()*(b-a+1)))/10;
+  for(let k=0;k<400;k++){const A=Array.from({length:n+3},()=>R(1,18)),S=Array.from({length:n+2},()=>R(2,25));const o={A,S,servers,stop:stop||{delays:n}};const s=sim(o);
+    if(s.err||s.td<=0)continue;const ts=s.steps.slice(1).map(x=>x.clock);if(new Set(ts).size!==ts.length)continue;
+    const times=[...s.steps.map(x=>x.A),...s.steps.flatMap(x=>x.D)].filter(x=>x<1e29);if(s.steps.some(x=>x.D.includes(x.A)))continue;
+    if(!s.steps.some(x=>x.type==='dep'&&x.branch==='empty')&&Math.random()<.7)continue;return o}
+  return{A:[0.4,1.2,0.5,1.7,0.2,1.6,0.2,1.4,1.9],S:[2,0.7,0.2,1.1,3.7,0.6],servers:1,stop:{delays:6}}}
+return{sim,table,rr,gen,f,r,evName,INF}})();
+
+/* Queueing course widgets. They use core.js (QS) and the page engine ($, $$, esc, shuffle, Seg, store).
+   BoxSim    : the hand-simulation box of lecture 2, step by step, with a predict mode and live Q(t), B(t).
+   QBChart   : Q(t) and B(t) step charts.     QBDraw : the student builds Q(t) and B(t), then checks.
+   CTable    : t, D, C per customer (lecture 1).  HandDrill : endless generated hand-simulation questions.
+   CodeStep  : mm1.c line by line with the C variables.  Blanks : fill the missing code.
+   Wheel     : random_integer (roulette wheel).  ListLab : simlib lists, transfer, list_file, list_remove.
+   RRLab     : round robin CPU of the time-shared model.  TF : true or false drill.
+   KendallLab, DistLab, and the mock exam pieces qView, Exam, FQ, Order. */
+const fq=QS.f,QINF=1e29;
+/* C highlighting for pre.code.c. A line that ends with //! is marked as changed (the red boxes of the support file). */
+const hlQ=s=>esc(s).replace(/(&quot;.*?&quot;)|(\/\*.*?\*\/|\/\/.*)|\b(int|float|void|if|else|for|while|do|switch|case|break|return|FILE)\b|(#\s*(?:include|define))|\b(\d+(?:\.\d+)?(?:e[+-]?\d+)?)\b/g,(m,a,b,c,d,f)=>a?`<span class="st">${a}</span>`:b?`<span class="cm">${b}</span>`:c||d?`<span class="kw">${m}</span>`:`<span class="nu">${f}</span>`);
+$$('pre.code.c').forEach(p=>{const L=p.textContent.replace(/^\n|\s+$/g,'').split('\n');p.innerHTML=L.map((l,i)=>{const mk=/\s*\/\/!\s*$/.test(l);l=l.replace(/\s*\/\/!\s*$/,'');return`<span class="ln${mk?' mk':''}"><i>${i+1}</i>${hlQ(l)||' '}</span>`}).join('')});
+const numIn=s=>{s=String(s==null?'':s).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.');if(/^(∞|inf|infinity|oo)$/i.test(s))return 1e30;if(s==='')return NaN;return +s};
+const same=(a,b,tol=1e-6)=>(a>=QINF&&b>=QINF)||Math.abs(a-b)<=tol;
+const hm=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(Math.round(m%60)).padStart(2,'0')}`;
+const L=s=>`<span class="mono" dir="ltr">${s}</span>`;
+const listTxt=(n,a)=>a.map((x,i)=>`${n}${i+1} = ${fq(x)}`).join(', ');
+
+/* ---------- Q(t), B(t) charts ---------- */
+function qbSeries(steps,upto){const pts=[];for(let i=0;i<=upto&&i<steps.length;i++){const s=steps[i];pts.push({t:s.clock,q:s.q.length,b:s.st})}return pts}
+function chartSVG(pts,{T0,T1,key,label,max,ticks,color='acc'}){const W=660,H=max>1?150:110,P=30,X=t=>P+(t-T0)/(T1-T0||1)*(W-P-14),Y=v=>H-24-v/max*(H-44);
+  let d=`M${X(T0)} ${Y(0)}`,a=`M${X(T0)} ${Y(0)}`;pts.forEach((p,i)=>{const v=key(p),x1=X(p.t),x2=X(i<pts.length-1?pts[i+1].t:p.t);d+=`L${x1} ${Y(v)}L${x2} ${Y(v)}`;a+=`L${x1} ${Y(v)}L${x2} ${Y(v)}`});
+  const last=pts.length?X(pts[pts.length-1].t):X(T0);a+=`L${last} ${Y(0)}Z`;
+  const tk=[...new Set(ticks)].sort((p,q)=>p-q);let lastX=-99,row=0;
+  const tl=tk.map(t=>{const x=X(t);row=x-lastX<22?1-row:0;lastX=x;return`<line x1="${x}" y1="${Y(0)}" x2="${x}" y2="${Y(0)+4}" class="ax"/><text x="${x}" y="${Y(0)+14+row*10}" class="tk">${fq(t)}</text>`}).join('');
+  const yl=Array.from({length:max+1},(_,v)=>`<text x="${P-8}" y="${Y(v)+4}" class="tk">${v}</text>${v?`<line x1="${P}" y1="${Y(v)}" x2="${W-10}" y2="${Y(v)}" class="gr"/>`:''}`).join('');
+  const[en,ar]=label.split(': ');
+  return`<div class="qbw"><svg class="qbc" viewBox="0 0 ${W} ${H+8}" role="img" aria-label="${label}"><text x="4" y="14" class="lb">${en}</text>${ar?`<text x="${W-6}" y="14" class="lb ar" direction="rtl" text-anchor="start">${ar}</text>`:''}${yl}<line x1="${P}" y1="${Y(0)}" x2="${W-6}" y2="${Y(0)}" class="ax"/><line x1="${P}" y1="${Y(0)}" x2="${P}" y2="14" class="ax"/><path d="${a}" class="ar ${color}"/><path d="${d}" class="ln ${color}"/>${tl}</svg></div>`}
+function QBChart(host,res,upto=res.steps.length-1){const st=res.steps,T0=st[0].clock,T1=st[st.length-1].clock,pts=qbSeries(st,upto),ticks=st.slice(1,upto+1).map(s=>s.clock);
+  const mq=Math.max(2,...st.map(s=>s.q.length));let h=chartSVG(pts,{T0,T1,key:p=>p.q,label:'Q(t): عدد الزبائن في الرتل',max:mq,ticks});
+  for(let k=0;k<res.servers;k++)h+=chartSVG(pts,{T0,T1,key:p=>p.b[k],label:res.servers>1?`B${k+1}(t): مشغولية المخدم ${k+1}`:'B(t): مشغولية المخدم',max:1,ticks,color:'dat'});
+  host.innerHTML=h}
+
+/* ---------- the hand simulation box ---------- */
+function boxHTML(s,p,c,ch){const cls=k=>ch&&ch.has(k)?' chg':'',v=(k,x)=>`<div class="v${cls(k)}" data-f="${k}">${x}</div>`;
+  const head=s.type==='init'?`initialization time<br><b>${fq(s.clock)}</b>`:s.type==='arr'?`Arrival Time<br><b>${fq(s.clock)}</b>`:s.type==='dep'?`Departure Time<br><b>${fq(s.clock)}</b>`:`End of simulation<br><b>${fq(s.clock)}</b>`;
+  const circ=(id,t,cl='')=>`<span class="cu ${cl}" title="الزبون ${id}"><small>${id}</small>${fq(t)}</span>`;
+  const srv=s.st.map((b,k)=>`<div class="srv ${b?'busy':''}"><span class="sl">${c>1?'Server '+(k+1):'Server'}</span>${b?circ(s.inS[k],p.custs[s.inS[k]].t,'in'):'<span class="muted small">فارغ</span>'}</div>`).join('');
+  const ql=s.q.map(x=>circ(x.id,x.t)).join('');
+  const toa=Array.from({length:Math.max(4,s.q.length)},(_,i)=>`<div class="toa${cls('q')}">${s.q[i]?fq(s.q[i].t):''}</div>`).join('');
+  const sst=c>1?s.st.map((b,k)=>`<div class="fld">${v('st'+k,b)}<span>Server${k+1}<br>Status</span></div>`).join(''):`<div class="fld">${v('st0',s.st[0])}<span>Server<br>Status</span></div>`;
+  const dl=s.D.map((d,k)=>`<div class="el"><b>${c>1?'D'+(k+1):'D'}</b>${v('D'+k,fq(d))}</div>`).join('');
+  const ab=s.aB.map((b,k)=>`<div class="fld">${v('aB'+k,fq(b))}<span>Area Under<br>${c>1?`B${k+1}(t)`:'B(t)'}</span></div>`).join('');
+  return`<div class="qb" dir="ltr"><div class="qb-sys"><div class="qb-t">System</div><div class="qb-ev">${head}</div>${srv}<div class="qq-line">${ql||'<span class="muted small">الرتل فارغ</span>'}</div></div>
+   <div class="qb-cr"><div class="qb-ss"><div class="qb-t r">System State</div><div class="ssg">${sst}<div class="fld">${v('nq',s.q.length)}<span>Number in<br>Queue</span></div><div class="fld toaw"><div class="toas">${toa}</div><span>Time of<br>Arrival</span></div><div class="fld">${v('last',fq(s.last))}<span>Time of Last<br>Event</span></div></div></div>
+   <div class="qb-right"><div class="qb-el"><div class="fld">${v('clock',fq(s.clock))}<span>Clock</span></div><div class="els"><div class="el"><b>A</b>${v('A',fq(s.A))}</div>${dl}<span class="small muted">Event List</span></div></div>
+   <div class="qb-sc"><div class="qb-t r">Statistical Counters</div><div class="scg"><div class="fld">${v('nd',s.nd)}<span>Number<br>delayed</span></div><div class="fld">${v('td',fq(s.td))}<span>Total<br>delay</span></div><div class="fld">${v('aQ',fq(s.aQ))}<span>Area Under<br>Q(t)</span></div>${ab}</div></div></div></div></div>`}
+const boxVals=s=>{const o={clock:s.clock,nq:s.q.length,last:s.last,A:s.A,nd:s.nd,td:s.td,aQ:s.aQ,q:s.q.map(x=>x.t).join(' ')};s.st.forEach((b,k)=>{o['st'+k]=b;o['D'+k]=s.D[k];o['aB'+k]=s.aB[k]});return o};
+function stepWhy(res,k,P){const s=res.steps[k],c=res.servers,p=res.steps[k-1],sn=j=>c>1?` ${j+1}`:'';
+  const M=x=>`<bdi class="mono fx" dir="ltr">${x}</bdi>`;
+  if(s.type==='init'){const A1=P.A[0];return`<p><b>التهيئة:</b> كل القيم صفر ما عدا لائحة الأحداث.</p><ul><li>${M(`A = t<sub>1</sub> = t<sub>0</sub> + A<sub>1</sub> = ${fq(P.t0||0)} + ${fq(A1)} = <b>${fq(s.A)}</b>`)}</li><li>${M('D = ∞')} لأنه لا يوجد زبون قيد الخدمة، والحدث الأول حتماً وصول.</li></ul>`}
+  const evs=[M(`A = ${fq(p.A)}`),...p.D.map((d,j)=>M(`D${c>1?j+1:''} = ${fq(d)}`))];
+  let h=`<p><b>${M(`e<sub>${s.ev}</sub>`)}:</b> نختار الزمن الأصغر من لائحة الأحداث (${evs.join('، ')}) ⇐ <b>${s.type==='end'?'نهاية المحاكاة':QS.evName(s)}</b>، والـ ${M(`Clock = ${fq(s.clock)}`)}.</p>`;
+  h+=`<p class="small">نحدّث المساحات أولاً بحالة الصندوق <b>السابق</b>:</p><ul class="small"><li>${M(`Area Q = ${fq(s.prevAQ)} + (${fq(s.clock)} − ${fq(s.prevLast)}) × ${s.prevQ} = <b>${fq(s.aQ)}</b>`)}</li>${s.aB.map((b,j)=>`<li>${M(`Area B${c>1?j+1:''} = ${fq(s.prevAB[j])} + (${fq(s.clock)} − ${fq(s.prevLast)}) × ${s.prevSt[j]} = <b>${fq(b)}</b>`)}</li>`).join('')}</ul>`;
+  let path=[];
+  if(s.type==='arr'){const nxt=P.A[s.id];h+=`<p>نولّد الوصول التالي: ${nxt!=null?M(`A = ${fq(s.clock)} + A<sub>${s.id+1}</sub> = ${fq(s.clock)} + ${fq(nxt)} = <b>${fq(s.A)}</b>`):M('A = ∞')+' (لا يوجد زمن وصول آخر)'}.</p>`;
+    if(s.branch==='idle'){path=['وصول','فحص السيرفر','فارغ'];h+=`<p>المخدم${sn(s.k)} <b>فارغ</b> ⇐ تأخير الزبون ${s.id} = 0، ${M(`Number delayed = ${s.nd}`)}، ${M(`Server${sn(s.k)} = 1`)}، و ${M(`D${c>1?s.k+1:''} = ${fq(s.clock)} + S<sub>${s.id}</sub> = ${fq(s.clock)} + ${fq(P.S[s.id-1])} = <b>${fq(s.D[s.k])}</b>`)}.</p>`}
+    else{path=['وصول','فحص السيرفر','مشغول'];h+=`<p>${c>1?'كل المخدمات':'المخدم'} <b>مشغول</b> ⇐ ${M(`Number in Queue = ${s.q.length}`)}، ونخزن زمن الوصول ${fq(s.clock)} آخر Time of Arrival. الـ D لا يتغير.</p>`}}
+  else if(s.type==='dep'){if(s.branch==='empty'){path=['مغادرة','فحص الرتل','فارغ'];h+=`<p>الرتل <b>فارغ</b> ⇐ ${M(`Server${sn(s.k)} = 0`)} و ${M(`D${c>1?s.k+1:''} = ∞`)}. العدادات لا تتغير.</p>`}
+    else{const x=p.q[0];path=['مغادرة','فحص الرتل','مشغول'];h+=`<p>الرتل <b>فيه زبائن</b> ⇐ أول زبون بالرتل (الزبون ${s.next}، وصل ${fq(x.t)}) يدخل الخدمة:</p><ul><li>تأخيره ${M(`= ${fq(s.clock)} − ${fq(x.t)} = ${fq(s.delay)}`)} ⇐ ${M(`Total delay = ${fq(p.td)} + ${fq(s.delay)} = <b>${fq(s.td)}</b>`)}</li><li>${M(`Number delayed = <b>${s.nd}</b>`)}، ${M(`Number in Queue = <b>${s.q.length}</b>`)} ونزيح الرتل خطوة للأمام.</li><li>${M(`D${c>1?s.k+1:''} = ${fq(s.clock)} + S<sub>${s.next}</sub> = ${fq(s.clock)} + ${fq(P.S[s.next-1])} = <b>${fq(s.D[s.k])}</b>`)}</li></ul>`}}
+  else h+='<p>حدث نهاية المحاكاة: نحسب المقاييس ونطبع التقرير.</p>';
+  if(path.length)h=`<div class="fpath">${['الحدث',...path].map((x,i)=>`<span class="${i===path.length?'on':''}">${x}</span>`).join('<i>←</i>')}</div>`+h;
+  if(k===res.steps.length-1){const n=res.nd,T=res.T-(P.t0||0);h+=`<div class="co exam"><span class="t">انتهت المحاكاة${P.stop&&P.stop.delays?` لأن Number delayed = ${n}`:''}</span>
+   <div dir="ltr" class="fm">d̂(${n}) = Total delay / n = ${fq(res.td)} / ${n} = ${fq(res.td/n)}<br>q̂(${n}) = Area Q / T(n) = ${fq(res.aQ)} / ${fq(T)} = ${fq(res.aQ/T)}<br>${res.aB.map((b,j)=>`û${c>1?j+1:''}(${n}) = Area B${c>1?j+1:''} / T(n) = ${fq(b)} / ${fq(T)} = ${fq(b/T)}`).join('<br>')}</div>${P.t0?`<p class="small">T(n) هنا = ${fq(res.T)} − t<sub>0</sub> = ${fq(T)}.</p>`:''}</div>`}
+  return h}
+function BoxSim(host,{presets,ask=true,charts=true}){let P,res,k=0,pred=false,checked=false;host.classList.add('lab','bxs');
+  host.innerHTML=`<div class="lab-h"><span class="ttl">صندوق المحاكاة اليدوية</span>${presets.length>1?'<div class="seg" data-p></div>':''}</div><p class="small" data-say></p><div class="small bx-data" data-d dir="ltr"></div>
+   <div class="row"><button class="btn" data-pv><span data-i="prev"></span>السابق</button><button class="btn pri" data-nx>التالي<span data-i="next"></span></button><button class="btn quiet" data-all>للآخر</button><button class="btn quiet" data-rs>من البداية</button><span class="spacer"></span>${ask?'<label class="switch small"><input type="checkbox" data-ask> توقّع قبل ما تشوف</label>':''}<span class="muted small" data-pos></span></div>
+   <div data-box></div><div data-pred></div><div class="bx-why" data-why></div>${charts?'<div class="bx-ch" data-ch></div>':''}<details class="small"><summary>ترتيب الأحداث e<sub>1</sub>، e<sub>2</sub>، ...</summary><ol data-log class="evlog"></ol></details>`;
+  $$('[data-i]',host).forEach(e=>e.outerHTML=icon(e.dataset.i));
+  const $h=s=>$(s,host);
+  const load=i=>{P=presets[i];res=QS.sim(P);k=0;$h('[data-say]').innerHTML=P.say||'';
+    $h('[data-d]').innerHTML=`${P.t0?`t0 = ${fq(P.t0)} &nbsp; `:''}${P.servers>1?`servers = ${P.servers} &nbsp; `:''}${P.stop.delays?`n = ${P.stop.delays}`:`time_end = ${fq(P.stop.time)}`}<br>${listTxt('A',P.A)}<br>${listTxt('S',P.S)}`;draw()};
+  const draw=()=>{const s=res.steps[k],prev=res.steps[k-1];let ch=null;if(prev){const a=boxVals(prev),b=boxVals(s);ch=new Set(Object.keys(b).filter(x=>String(a[x])!==String(b[x])))}
+    $h('[data-pos]').textContent=`الصندوق ${k} من ${res.steps.length-1}`;
+    $h('[data-box]').innerHTML=boxHTML(s,res,res.servers,ch);$h('[data-why]').innerHTML=stepWhy(res,k,P);$h('[data-pred]').innerHTML='';
+    if(charts)QBChart($h('[data-ch]'),res,k);
+    $h('[data-log]').innerHTML=res.steps.slice(1,k+1).map(x=>`<li>e<sub>${x.ev}</sub> = ${fq(x.clock)}: ${x.type==='end'?'نهاية المحاكاة':QS.evName(x)}</li>`).join('');
+    $h('[data-pv]').disabled=k===0;$h('[data-nx]').disabled=k>=res.steps.length-1};
+  const fields=s=>{const c=res.servers,o=[['clock','Clock'],...s.st.map((_,j)=>['st'+j,c>1?`Server${j+1} Status`:'Server Status']),['nq','Number in Queue'],['q','Time of Arrival (افصل بمسافة)'],['last','Time of Last Event'],['A','A'],...s.D.map((_,j)=>['D'+j,c>1?'D'+(j+1):'D']),['nd','Number delayed'],['td','Total delay'],['aQ','Area Q(t)'],...s.aB.map((_,j)=>['aB'+j,c>1?`Area B${j+1}(t)`:'Area B(t)'])];return o};
+  const askNext=()=>{const s=res.steps[k+1],F=fields(s);checked=false;$h('[data-why]').innerHTML='';
+    $h('[data-pred]').innerHTML=`<div class="co note"><span class="t">توقّع الصندوق ${k+1}</span>املأ القيم بعد الحدث التالي. اكتب ∞ أو inf للانهاية.<div class="pg" dir="ltr">${F.map(([id,l])=>`<label><span>${l}</span><input data-g="${id}" autocomplete="off" spellcheck="false"></label>`).join('')}</div><div class="row"><button class="btn pri" data-ck>تحقق</button><button class="btn quiet" data-sh>اعرض الصندوق</button><span class="small" data-sc></span></div></div>`;
+    $h('[data-ck]').onclick=()=>{const v=boxVals(s);let ok=0;F.forEach(([id])=>{const inp=$(`[data-g="${id}"]`,host),x=inp.value;let good;if(id==='q'){const a=x.trim().split(/[\s,،]+/).filter(Boolean).map(numIn),b=s.q.map(y=>y.t);good=a.length===b.length&&a.every((y,i)=>same(y,b[i]))}else good=same(numIn(x),v[id]);inp.classList.toggle('ok',good);inp.classList.toggle('no',!good);if(good)ok++});
+      $h('[data-sc]').textContent=`${ok} من ${F.length} صح`;checked=true};
+    $h('[data-sh]').onclick=()=>{k++;draw()}};
+  $h('[data-nx]').onclick=()=>{if(k>=res.steps.length-1)return;if(pred&&!$h('[data-pred]').innerHTML){askNext();return}k++;draw()};
+  $h('[data-pv]').onclick=()=>{if(k>0){k--;draw()}};$h('[data-all]').onclick=()=>{k=res.steps.length-1;draw()};$h('[data-rs]').onclick=()=>{k=0;draw()};
+  if(ask)$h('[data-ask]').onchange=e=>{pred=e.target.checked;draw()};
+  if(presets.length>1)Seg($h('[data-p]'),presets.map((p,i)=>[i,p.n]),0,v=>load(+v));load(0);return{load:pp=>{presets=[pp];load(0)}}}
+
+/* ---------- draw Q(t) and B(t) yourself ---------- */
+function QBDraw(host,{preset}){host.classList.add('lab','qbd');let res,iv,ans,user;
+  const set=pp=>{preset=pp;res=QS.sim(pp);const st=res.steps;iv=[];for(let i=0;i<st.length-1;i++)if(st[i+1].clock>st[i].clock)iv.push([st[i].clock,st[i+1].clock,i]);
+    ans=iv.map(([a,b,i])=>({q:st[i].q.length,b:st[i].st.map(x=>x)}));user=iv.map(()=>({q:null,b:Array(res.servers).fill(null)}));draw()};
+  const row=(key,max,label,sv)=>{const cols=iv.length,W=Math.max(560,cols*54),cw=(W-40)/cols,H=(max+1)*26+30;let g='';
+    for(let c=0;c<cols;c++)for(let v=0;v<=max;v++){const x=40+c*cw,y=H-30-(v+1)*26;const u=key==='q'?user[c].q:user[c].b[sv],on=u===v;g+=`<rect x="${x+1}" y="${y+1}" width="${cw-2}" height="24" rx="4" class="cell ${on?'on':''}" data-c="${c}" data-v="${v}" data-k="${key}" data-s="${sv}"/>`}
+    for(let v=0;v<=max;v++)g+=`<text x="26" y="${H-30-(v+1)*26+17}" class="tk">${v}</text>`;
+    iv.forEach(([a],c)=>g+=`<text x="${40+c*cw}" y="${H-12}" class="tk">${fq(a)}</text>`);g+=`<text x="${W-4}" y="${H-12}" class="tk" text-anchor="end">${fq(iv[iv.length-1][1])}</text>`;
+    return`<div class="small"><b>${label}</b></div><div class="qbd-w"><svg viewBox="0 0 ${W+18} ${H}" style="min-width:${Math.min(W,cols*44+40)}px">${g}</svg></div>`};
+  const draw=()=>{const mq=Math.max(2,...ans.map(a=>a.q));host.innerHTML=`<div class="lab-h"><span class="ttl">ارسم Q(t) و B(t) بنفسك</span><span class="spacer"></span><button class="btn quiet" data-new>سؤال جديد</button></div>
+    <p class="small">اضغط بكل عمود (فترة بين حدثين) على القيمة الصحيحة. الأعمدة متساوية العرض للتسهيل، أما على الورقة فارسم المحور بمقياس الزمن.</p><div class="small bx-data" dir="ltr">${preset.servers>1?`servers = ${preset.servers} &nbsp; `:''}${preset.t0?`t0 = ${fq(preset.t0)} &nbsp; `:''}n = ${preset.stop.delays}<br>${listTxt('A',preset.A)}<br>${listTxt('S',preset.S)}</div>
+    ${row('q',mq,'Q(t): عدد الزبائن في الرتل (بدون الذي يُخدم)',0)}${Array.from({length:res.servers},(_,j)=>row('b',1,res.servers>1?`B${j+1}(t)`:'B(t): المخدم مشغول 1، فارغ 0',j)).join('')}
+    <div class="row"><button class="btn pri" data-ck>تحقق</button><button class="btn quiet" data-sh>اعرض الحل</button><span class="small" data-sc></span></div><div data-sol></div>`;
+    $$('.cell',host).forEach(r=>r.onclick=()=>{const c=+r.dataset.c,v=+r.dataset.v;if(r.dataset.k==='q')user[c].q=v;else user[c].b[+r.dataset.s]=v;const sc=window.scrollY;draw();window.scrollTo(0,sc)});
+    $('[data-new]',host).onclick=()=>set(QS.gen({n:preset.stop.delays||4,servers:preset.servers}));
+    $('[data-ck]',host).onclick=()=>{let bad=0;$$('.cell',host).forEach(r=>{const c=+r.dataset.c,v=+r.dataset.v,isA=r.dataset.k==='q'?ans[c].q===v:ans[c].b[+r.dataset.s]===v,isU=r.dataset.k==='q'?user[c].q===v:user[c].b[+r.dataset.s]===v;if(isU&&!isA){r.classList.add('bad');bad++}});
+      const miss=user.reduce((s,u,c)=>s+(u.q===null?1:0)+u.b.filter(x=>x===null).length,0);$('[data-sc]',host).textContent=bad||miss?`${bad} خانة غلط${miss?`، و ${miss} فارغة`:''}`:'كل الرسم صحيح';};
+    $('[data-sh]',host).onclick=()=>{const d=$('[data-sol]',host);QBChart(d,res)}};
+  set(preset)}
+
+/* ---------- t, D, C table (lecture 1) ---------- */
+function CTable(host,{A,S,t0=0,servers=1,n,fmt,practice=false,title='جدول الأزمنة'}){host.classList.add('lab','ctb');const F=fmt==='hm'?hm:fq,rows=QS.table({A,S,t0,servers,n});
+  const ex=(r,i)=>{const pv=rows[i-1],tp=i?pv.t:t0;const why={t:`t${i+1} = t${i} + A${i+1} = ${F(tp)} + ${fmt==='hm'?r.A+' min':fq(r.A)} = ${F(r.t)}`};
+    let busy=null;if(servers===1){busy=i&&r.t<pv.C;why.D=!i?`أول زبون: المخدم فارغ ⇐ D1 = 0`:busy?`t${i+1} = ${F(r.t)} < C${i} = ${F(pv.C)} ⇐ مشغول ⇐ D${i+1} = C${i} − t${i+1} = ${F(pv.C)} − ${F(r.t)} = ${fmt==='hm'?hm(r.D):fq(r.D)}`:`t${i+1} = ${F(r.t)} ≥ C${i} = ${F(pv.C)} ⇐ فارغ ⇐ D${i+1} = 0`}
+    else{const fr=[];for(let k=0;k<servers;k++){const last=rows.slice(0,i).filter(x=>x.server===k).pop();fr.push(last?last.C:t0)}const m=Math.min(...fr);why.D=m>r.t?`كل المخدمات مشغولة (أقرب مغادرة ${F(m)}) ⇐ D${i+1} = ${F(m)} − ${F(r.t)} = ${fq(r.D)}`:`يوجد مخدم فارغ ⇐ D${i+1} = 0 (المخدم ${r.server+1})`}
+    why.C=`C${i+1} = t${i+1} + D${i+1} + S${i+1} = ${F(r.t)} + ${fmt==='hm'?r.D+' min':fq(r.D)} + ${fmt==='hm'?r.S+' min':fq(r.S)} = ${F(r.C)}`;return why};
+  const draw=(show)=>{host.innerHTML=`<div class="lab-h"><span class="ttl">${title}</span><span class="spacer"></span>${practice?'<button class="btn pri" data-ck>تحقق</button><button class="btn quiet" data-sh>اعرض الحل</button>':''}</div>
+   <div class="tw"><table class="ct" dir="ltr"><thead><tr><th>i</th><th>A<sub>i</sub></th><th>S<sub>i</sub></th><th>t<sub>i</sub></th><th>D<sub>i</sub></th><th>C<sub>i</sub></th>${servers>1?'<th>server</th>':''}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${r.i}</td><td>${fmt==='hm'?r.A+' min':fq(r.A)}</td><td>${fmt==='hm'?r.S+' min':fq(r.S)}</td>${['t','D','C'].map(k=>`<td>${practice&&!show?`<input data-c="${i}${k}" autocomplete="off">`:(k==='D'&&fmt==='hm'?r.D+' min':F(r[k]))}</td>`).join('')}${servers>1?`<td>${practice&&!show?'':r.server+1}</td>`:''}</tr>`).join('')}</tbody></table></div>
+   <details class="small" ${show&&!practice?'':''}><summary>طريقة الحساب لكل زبون</summary><ol class="ctw">${rows.map((r,i)=>{const w=ex(r,i);return`<li dir="ltr"><div>${w.t}</div><div>${w.D}</div><div>${w.C}</div></li>`}).join('')}</ol></details><div class="small" data-sc></div>`;
+   if(practice&&!show){$('[data-ck]',host).onclick=()=>{let ok=0,all=0;rows.forEach((r,i)=>['t','D','C'].forEach(k=>{const e=$(`[data-c="${i}${k}"]`,host);let v=e.value.trim(),x;if(fmt==='hm'&&/:/.test(v)){const[h,m]=v.split(':');x=+h*60+ +m}else x=numIn(v);const g=same(x,r[k],0.0051);e.classList.toggle('ok',g);e.classList.toggle('no',!g);all++;if(g)ok++}));$('[data-sc]',host).textContent=`${ok} من ${all} صح`};$('[data-sh]',host).onclick=()=>draw(true)}};
+  draw(!practice)}
+
+/* ---------- endless hand-simulation drill ---------- */
+function HandDrill(host,{n=4}={}){let P,c=1;host.classList.add('lab','hd');
+  const fresh=()=>{P=QS.gen({n,servers:c});draw()};
+  const draw=()=>{const res=QS.sim(P),T=res.T;host.innerHTML=`<div class="lab-h"><span class="ttl">تمرين جديد كل مرة</span><div class="seg" data-c></div><span class="spacer"></span><button class="btn" data-new>سؤال جديد</button></div>
+   <p class="prose">قم بمحاكاة نظام ${c>1?`بمخدمَين ورتل مشترك`:'M/M/1'} معتمد على مبدأ FIFO بحيث تنتهي المحاكاة عند n = ${P.stop.delays}، ثم احسب المقاييس.</p><div class="bx-data" dir="ltr">${listTxt('A',P.A)}<br>${listTxt('S',P.S)}</div>
+   <div class="pg fin" dir="ltr">${[['T','T(n)'],['td','Total delay'],['aQ','Area Q(t)'],...res.aB.map((_,j)=>['aB'+j,c>1?`Area B${j+1}(t)`:'Area B(t)']),['d','d̂(n)'],['q','q̂(n)'],...res.u.map((_,j)=>['u'+j,c>1?`û${j+1}(n)`:'û(n)'])].map(([k,l])=>`<label><span>${l}</span><input data-k="${k}" autocomplete="off"></label>`).join('')}</div>
+   <div class="row"><button class="btn pri" data-ck>تحقق</button><button class="btn quiet" data-box>اعرض الحل بالصناديق</button><button class="btn quiet" data-tb>جدول t, D, C</button><span class="small" data-sc></span></div><p class="muted small">المتوسطات: اكتب 3 خانات عشرية على الأقل (نقبل فرق 0.005).</p><div data-sol></div>`;
+   Seg($('[data-c]',host),[[1,'مخدم واحد'],[2,'مخدمان']],c,v=>{c=+v;fresh()});$('[data-new]',host).onclick=fresh;
+   const want={T,td:res.td,aQ:res.aQ,d:res.d,q:res.qh};res.aB.forEach((b,j)=>{want['aB'+j]=b;want['u'+j]=res.u[j]});
+   $('[data-ck]',host).onclick=()=>{let ok=0,all=0;$$('[data-k]',host).forEach(e=>{const g=same(numIn(e.value),want[e.dataset.k],0.0051);e.classList.toggle('ok',g);e.classList.toggle('no',!g);all++;if(g)ok++});$('[data-sc]',host).textContent=`${ok} من ${all} صح`};
+   $('[data-box]',host).onclick=()=>{const d=$('[data-sol]',host);d.innerHTML='<div></div>';BoxSim(d.firstChild,{presets:[{...P,n:'السؤال',say:''}],ask:false})};
+   $('[data-tb]',host).onclick=()=>{const d=$('[data-sol]',host);d.innerHTML='<div></div>';CTable(d.firstChild,{A:P.A,S:P.S,servers:c,n:Math.min(P.S.length,res.custs.filter(Boolean).length),practice:true,title:'جدول الأزمنة لهذا السؤال (تدريب)'})}};
+  fresh()}
+
+/* ---------- mm1.c step by step ---------- */
+const MM1=`main()  /* Main function. */
+{
+    ...
+    initialize();                                  //#mi
+    /* Run the simulation while more delays are still needed. */
+    while (num_custs_delayed < num_delays_required) //#loop
+    {
+        timing();                                  //#loop
+        update_time_avg_stats();                   //#loop
+        switch (next_event_type)                   //#loop
+        {
+            case 1:                                //#c1
+                arrive();                          //#c1
+                break;                             //#c1
+            case 2:                                //#c2
+                depart();                          //#c2
+                break;                             //#c2
+        }
+    }
+    report();                                      //#rep
+}
+void initialize(void)
+{
+    sim_time = 0.0;                                //#i
+    server_status   = IDLE;                        //#i
+    num_in_q        = 0;                           //#i
+    time_last_event = 0.0;                         //#i
+    num_custs_delayed  = 0;                        //#i
+    total_of_delays    = 0.0;                      //#i
+    area_num_in_q      = 0.0;                      //#i
+    area_server_status = 0.0;                      //#i
+    time_next_event[1] = sim_time + expon(mean_interarrival); //#i
+    time_next_event[2] = 1.0e+30;                  //#i
+}
+void timing(void)
+{
+    int   i;
+    float min_time_next_event = 1.0e+29;           //#t
+    next_event_type = 0;                           //#t
+    for (i = 1; i <= num_events; ++i)              //#t
+        if (time_next_event[i] < min_time_next_event) //#t
+        {
+            min_time_next_event = time_next_event[i]; //#t
+            next_event_type     = i;               //#t
+        }
+    if (next_event_type == 0)                      //#t
+    {
+        fprintf(outfile, "\\nEvent list empty at time %f", sim_time);
+        exit(1);
+    }
+    sim_time = min_time_next_event;                //#t
+}
+void arrive(void)
+{
+    float delay;
+    time_next_event[1] = sim_time + expon(mean_interarrival); //#a
+    if (server_status == BUSY)                     //#a
+    {
+        ++num_in_q;                                //#ab
+        if (num_in_q > Q_LIMIT)                    //#ab
+        {
+            fprintf(outfile, "\\nOverflow of the array time_arrival at");
+            fprintf(outfile, " time %f", sim_time);
+            exit(2);
+        }
+        time_arrival[num_in_q] = sim_time;         //#ab
+    }
+    else
+    {
+        delay            = 0.0;                    //#ai
+        total_of_delays += delay;                  //#ai
+        ++num_custs_delayed;                       //#ai
+        server_status = BUSY;                      //#ai
+        time_next_event[2] = sim_time + expon(mean_service); //#ai
+    }
+}
+void depart(void)
+{
+    int   i;
+    float delay;
+    if (num_in_q == 0)                             //#d
+    {
+        server_status      = IDLE;                 //#de
+        time_next_event[2] = 1.0e+30;              //#de
+    }
+    else
+    {
+        --num_in_q;                                //#dn
+        delay = sim_time - time_arrival[1];        //#dn
+        total_of_delays += delay;                  //#dn
+        ++num_custs_delayed;                       //#dn
+        time_next_event[2] = sim_time + expon(mean_service); //#dn
+        for (i = 1; i <= num_in_q; ++i)            //#dn
+            time_arrival[i] = time_arrival[i + 1]; //#dn
+    }
+}
+void update_time_avg_stats(void)
+{
+    float time_since_last_event;
+    time_since_last_event = sim_time - time_last_event; //#u
+    time_last_event       = sim_time;              //#u
+    area_num_in_q      += num_in_q * time_since_last_event; //#u
+    area_server_status += server_status * time_since_last_event; //#u
+}`;
+function CodeStep(host,{preset}){host.classList.add('lab','cst');const res=QS.sim({...preset,servers:1});let k=0;
+  const lines=MM1.split('\n').map(l=>{const m=l.match(/\s*\/\/#(\w+)\s*$/);return{t:m?l.slice(0,m.index):l,g:m?m[1]:''}});
+  const tags=s=>s.type==='init'?['mi','i']:['loop','t','u',s.type==='arr'?'c1':'c2',...(s.type==='arr'?['a',s.branch==='busy'?'ab':'ai']:['d',s.branch==='empty'?'de':'dn'])].concat(k===res.steps.length-1?['rep']:[]);
+  const vars=s=>[['sim_time',fq(s.clock)],['next_event_type',s.type==='init'?'0':s.type==='arr'?1:2],['server_status',s.st[0]?'1 (BUSY)':'0 (IDLE)'],['num_in_q',s.q.length],...s.q.map((x,i)=>[`time_arrival[${i+1}]`,fq(x.t)]),['time_next_event[1]',fq(s.A)],['time_next_event[2]',s.D[0]>=QINF?'1.0e+30':fq(s.D[0])],['time_last_event',fq(s.last)],['num_custs_delayed',s.nd],['total_of_delays',fq(s.td)],['area_num_in_q',fq(s.aQ)],['area_server_status',fq(s.aB[0])]];
+  host.innerHTML=`<div class="lab-h"><span class="ttl">mm1.c خطوة بخطوة</span><span class="spacer"></span><button class="btn" data-pv>السابق</button><button class="btn pri" data-nx>الحدث التالي</button><button class="btn quiet" data-rs>من البداية</button></div><p class="small" data-say></p>
+   <div class="cs-g"><pre class="code c cs-code" data-code dir="ltr"></pre><div><div class="tw"><table class="cs-v" dir="ltr"><tbody data-v></tbody></table></div><p class="small muted">الخانات الملونة تغيّرت بهذا الحدث. نفس أرقام الصندوق تماماً: الكود ينفّذ المحاكاة اليدوية حرفياً.</p></div></div>`;
+  let prevV={};
+  const draw=()=>{const s=res.steps[k],tg=new Set(tags(s));const code=$('[data-code]',host);code.innerHTML=lines.map(l=>`<span class="ln${l.g&&tg.has(l.g)?' cur':''}${/^(ab|ai|de|dn|i)$/.test(l.g)?' br':''}">${hlQ(l.t)||' '}</span>`).join('');
+    const V=vars(s),pv=k?Object.fromEntries(vars(res.steps[k-1])):{};$('[data-v]',host).innerHTML=V.map(([n,v])=>`<tr class="${k&&String(pv[n])!==String(v)?'chg':''}"><td>${n}</td><td>${v}</td></tr>`).join('');
+    const say=s.type==='init'?'main تستدعي initialize(): تصفير الساعة والحالة والعدادات، وجدولة أول وصول. الحدث الثاني (المغادرة) = 1.0e+30 أي ∞.':
+      `حلقة while: timing() تختار ${s.type==='arr'?'الوصول (next_event_type = 1)':'المغادرة (next_event_type = 2)'} عند sim_time = ${fq(s.clock)}، ثم update_time_avg_stats() تحدّث المساحات، ثم ${s.type==='arr'?`arrive(): المخدم ${s.branch==='busy'?'مشغول، فرع if':'فارغ، فرع else'}`:`depart(): الرتل ${s.branch==='empty'?'فارغ، فرع if':'غير فارغ، فرع else'}`}.${k===res.steps.length-1?` الآن num_custs_delayed = ${s.nd} = num_delays_required فتنتهي الحلقة وتُستدعى report().`:''}`;
+    $('[data-say]',host).innerHTML=`<b>الصندوق ${k}:</b> ${say}`;const c=$('.ln.cur.br',code)||$('.ln.cur',code);if(c){code.scrollTop=c.offsetTop-code.offsetTop-90}
+    $('[data-pv]',host).disabled=!k;$('[data-nx]',host).disabled=k>=res.steps.length-1};
+  $('[data-nx]',host).onclick=()=>{k++;draw()};$('[data-pv]',host).onclick=()=>{k--;draw()};$('[data-rs]',host).onclick=()=>{k=0;draw()};draw()}
+
+/* ---------- fill the missing code ---------- */
+function Blanks(host,{code,title='أكمل الكود',note=''}){host.classList.add('lab','blk');const parts=[],ans=[];
+  code.replace(/\[\[([\s\S]+?)\]\](?!\])|([^\[]+|\[)/g,(m,a,t)=>{if(a!=null){ans.push(a.split('||'));parts.push(null)}else parts.push(t);return''});
+  const norm=s=>s.replace(/\s+/g,'');let j=0;
+  const html=parts.map(p=>p==null?(()=>{const a=ans[j],w=Math.max(4,a[0].length+1);return`<input class="bl" data-b="${j++}" style="width:${w}ch" spellcheck="false" autocomplete="off" aria-label="فراغ ${j}">`})():esc(p)).join('');
+  host.innerHTML=`<div class="lab-h"><span class="ttl">${title}</span><span class="spacer"></span><button class="btn pri" data-ck>تحقق</button><button class="btn quiet" data-sh>الحل</button><button class="btn quiet" data-cl>امسح</button></div>${note?`<p class="small">${note}</p>`:''}<pre class="code c blk-code" dir="ltr">${html}</pre><div class="small" data-sc></div>`;
+  $('[data-ck]',host).onclick=()=>{let ok=0;$$('.bl',host).forEach(e=>{const g=ans[+e.dataset.b].some(a=>norm(a)===norm(e.value));e.classList.toggle('ok',g);e.classList.toggle('no',!g);if(g)ok++});$('[data-sc]',host).textContent=`${ok} من ${ans.length} صح`};
+  $('[data-sh]',host).onclick=()=>$$('.bl',host).forEach(e=>{e.value=ans[+e.dataset.b][0];e.classList.remove('no');e.classList.add('ok')});
+  $('[data-cl]',host).onclick=()=>$$('.bl',host).forEach(e=>{e.value='';e.classList.remove('ok','no')})}
+
+/* ---------- random_integer: roulette wheel ---------- */
+function Wheel(host,{probs=[['A',0.25],['B',0.25],['C',0.5]]}={}){host.classList.add('lab','whl');let u=0.65;
+  host.innerHTML=`<div class="lab-h"><span class="ttl">دولاب الحظ: random_integer</span></div><div class="wh-g"><div><div class="pg" dir="ltr" data-p></div><label class="small">u = lcgrand(1)<input type="range" min="0" max="0.999" step="0.001" data-u dir="ltr"><b data-uv class="mono"></b></label><div class="row"><button class="btn" data-r>ولّد u عشوائي</button></div><div data-cum class="small"></div></div><div data-svg></div></div><div class="tw"><table dir="ltr" class="wh-t"><thead><tr><th>i</th><th>prob_distrib[i]</th><th>u >= prob_distrib[i] ?</th><th>النتيجة</th></tr></thead><tbody data-t></tbody></table></div>`;
+  $('[data-p]',host).innerHTML=probs.map(([n,p],i)=>`<label><span>احتمال ${n}</span><input data-pi="${i}" value="${p}"></label>`).join('');
+  const draw=()=>{const ps=$$('[data-pi]',host).map(e=>numIn(e.value)||0),cum=[];let s=0;ps.forEach(p=>{s=QS.r(s+p);cum.push(s)});
+    $('[data-cum]',host).innerHTML=`المصفوفة التراكمية: <span class="mono" dir="ltr">prob_distrib = {${cum.map(fq).join(', ')}}</span>${Math.abs(s-1)>1e-9?` <b class="bad">المجموع ${fq(s)} ≠ 1: آخر عنصر يجب أن يساوي 1</b>`:''}`;
+    $('[data-uv]',host).textContent=fq(u);let i=0;const rows=[];for(i=0;i<cum.length;i++){const go=u>=cum[i];rows.push(`<tr class="${go?'':'win'}"><td>${i+1}</td><td>${fq(cum[i])}</td><td>${fq(u)} >= ${fq(cum[i])} : ${go?'نعم، نكمل':'لا، نوقف'}</td><td>${go?'':`return ${i+1} ⇐ الصنف ${probs[i][0]}`}</td></tr>`);if(!go)break}
+    $('[data-t]',host).innerHTML=rows.join('');
+    const R=70,C=80;let a0=-Math.PI/2,sv='';let prev=0;cum.forEach((c,j)=>{const a1=-Math.PI/2+c*2*Math.PI,lg=(c-prev)>0.5?1:0;const x0=C+R*Math.cos(a0),y0=C+R*Math.sin(a0),x1=C+R*Math.cos(a1),y1=C+R*Math.sin(a1),am=(a0+a1)/2;
+      sv+=`<path d="M${C} ${C}L${x0} ${y0}A${R} ${R} 0 ${lg} 1 ${x1} ${y1}Z" class="sl s${j%4} ${j===i?'on':''}"/><text x="${C+R*0.6*Math.cos(am)}" y="${C+R*0.6*Math.sin(am)+4}" class="tk">${probs[j][0]}</text>`;a0=a1;prev=c});
+    const an=-Math.PI/2+u*2*Math.PI;sv+=`<line x1="${C}" y1="${C}" x2="${C+(R+6)*Math.cos(an)}" y2="${C+(R+6)*Math.sin(an)}" class="needle"/><circle cx="${C}" cy="${C}" r="4" class="needle"/>`;
+    $('[data-svg]',host).innerHTML=`<svg viewBox="0 0 160 160" class="wh-s" role="img" aria-label="دولاب الحظ">${sv}</svg>`};
+  const ur=$('[data-u]',host);ur.value=u;ur.oninput=()=>{u=+ur.value;draw()};$('[data-r]',host).onclick=()=>{u=Math.floor(Math.random()*1000)/1000;ur.value=u;draw()};$$('[data-pi]',host).forEach(e=>e.oninput=draw);draw()}
+
+/* ---------- simlib lists ---------- */
+function ListLab(host){host.classList.add('lab','lsl');let lists={1:[],2:[],25:[]},rank={1:0,2:0,25:1},tr=[0,'','','',''],log=[];
+  const names={1:'LIST_QUEUE (1)',2:'LIST_SERVER (2)',25:'Event list (25)'};
+  host.innerHTML=`<div class="lab-h"><span class="ttl">لوائح simlib و transfer</span><span class="spacer"></span><button class="btn quiet" data-ex>مثال المحاضرة</button><button class="btn quiet" data-rs>صفّر</button></div>
+   <div class="ls-g"><div><div class="small"><b>transfer</b> (المكان المؤقت للقيم)</div><div class="pg" dir="ltr">${[1,2,3,4].map(i=>`<label><span>transfer[${i}]</span><input data-t="${i}" autocomplete="off"></label>`).join('')}</div>
+   <div class="row small"><label>list <select data-l>${[1,2,25].map(l=>`<option value="${l}">${l}</option>`).join('')}</select></label><label>list_rank[list] <select data-rk><option value="0">غير مضبوط</option>${[1,2,3,4].map(i=>`<option>${i}</option>`).join('')}</select></label></div>
+   <div class="row"><button class="btn" data-f="1">list_file(FIRST)</button><button class="btn" data-f="2">list_file(LAST)</button><button class="btn" data-f="3">list_file(INCREASING)</button><button class="btn" data-f="4">list_file(DECREASING)</button></div>
+   <div class="row"><button class="btn" data-r="1">list_remove(FIRST)</button><button class="btn" data-r="2">list_remove(LAST)</button></div><div data-msg class="small"></div></div>
+   <div><div data-ls></div><div class="small"><b>الكود الذي كتبته:</b></div><pre class="code c" data-log dir="ltr"></pre></div></div>`;
+  const $h=s=>$(s,host),opt=['','FIRST','LAST','INCREASING','DECREASING'];
+  const draw=()=>{$h('[data-ls]').innerHTML=[1,2,25].map(l=>`<div class="lst"><div class="small"><b>${names[l]}</b> <span class="muted">list_size[${l}] = ${lists[l].length}${rank[l]?`، list_rank[${l}] = ${rank[l]}`:''}</span></div><div class="recs" dir="ltr">${lists[l].map(r=>`<span class="rec">${r.map((a,i)=>a===''||a==null?'':`<i>${i+1}:</i>${fq(a)}`).filter(Boolean).join(' ')||'(سجل فارغ)'}</span>`).join('<b class="ar">⇄</b>')||'<span class="muted">فارغة</span>'}</div></div>`).join('');
+    $h('[data-log]').textContent=log.slice(-12).join('\n')||'/* اضغط زراً */';[1,2,3,4].forEach(i=>$h(`[data-t="${i}"]`).value=tr[i]===''?'':tr[i]);$h('[data-rk]').value=rank[+$h('[data-l]').value]||0};
+  const readT=()=>{[1,2,3,4].forEach(i=>{const v=$h(`[data-t="${i}"]`).value.trim();tr[i]=v===''?'':numIn(v)})};
+  $h('[data-l]').onchange=draw;$h('[data-rk]').onchange=()=>{const l=+$h('[data-l]').value,v=+$h('[data-rk]').value;rank[l]=v;if(v)log.push(`list_rank[${l}] = ${v};`);draw()};
+  $$('[data-f]',host).forEach(b=>b.onclick=()=>{readT();const l=+$h('[data-l]').value,o=+b.dataset.f,rec=[0,tr[1],tr[2],tr[3],tr[4]].slice(1);const msg=$h('[data-msg]');
+    if(o>2&&!rank[l]){msg.innerHTML=`<span class="bad">لازم تضبط list_rank[${l}] أولاً: على أي attribute نرتب؟</span>`;return}msg.textContent='';
+    [1,2,3,4].forEach(i=>{if(tr[i]!=='')log.push(`transfer[${i}] = ${fq(tr[i])};`)});log.push(`list_file(${opt[o]}, ${l});`);
+    const L=lists[l];if(o===1)L.unshift(rec);else if(o===2)L.push(rec);else{const key=x=>+x[rank[l]-1]||0,kv=key(rec);let p=L.length;for(let i=0;i<L.length;i++){if(o===3?key(L[i])>kv:key(L[i])<kv){p=i;break}}L.splice(p,0,rec)}draw()});
+  $$('[data-r]',host).forEach(b=>b.onclick=()=>{const l=+$h('[data-l]').value,o=+b.dataset.r,L=lists[l],msg=$h('[data-msg]');if(!L.length){msg.innerHTML='<span class="bad">اللائحة فارغة: لا يوجد سجل لإزالته.</span>';return}
+    const rec=o===1?L.shift():L.pop();tr=[0,...rec];log.push(`list_remove(${opt[o]}, ${l});  /* transfer = ${rec.map(x=>x===''?'-':fq(x)).join(', ')} */`);msg.innerHTML=`السجل المحذوف نُسخت خصائصه إلى transfer، فتقرأ منها: transfer[1] = ${fq(rec[0])}`;draw()});
+  $h('[data-rs]').onclick=()=>{lists={1:[],2:[],25:[]};rank={1:0,2:0,25:1};tr=[0,'','','',''];log=[];$h('[data-msg]').textContent='';draw()};
+  $h('[data-ex]').onclick=()=>{lists={1:[[0.4,'','','']],2:[[0,'','','']],25:[]};rank={1:0,2:0,25:1};tr=[0,1.6,'','',''];log=['/* الرتل فيه زبون وصل 0.4، ووصل زبون جديد 1.6 */'];$h('[data-l]').value=1;$h('[data-msg]').innerHTML='اضغط list_file(LAST) لتضيف الزبون الجديد آخر الرتل.';draw()};draw()}
+
+/* ---------- round robin CPU ---------- */
+function RRLab(host,{jobs=[{t:0,s:0.25},{t:0.05,s:0.1},{t:0.3,s:0.18}],q=0.1,swap=0.015}={}){host.classList.add('lab','rrl');let res,k=0;
+  host.innerHTML=`<div class="lab-h"><span class="ttl">CPU بطريقة Round-robin</span><span class="spacer"></span><button class="btn" data-pv>السابق</button><button class="btn pri" data-nx>الحدث التالي</button><button class="btn quiet" data-rs>من البداية</button></div>
+   <div class="pg" dir="ltr"><label><span>quantum q</span><input data-q value="${q}"></label><label><span>swap τ</span><input data-w value="${swap}"></label><label><span>Jobs: وصول:خدمة</span><input data-j value="${jobs.map(j=>j.t+':'+j.s).join(' ')}"></label></div><div data-st></div><div class="small" data-say></div><div class="small" data-rsp></div>`;
+  const run=()=>{const J=$('[data-j]',host).value.trim().split(/\s+/).map(x=>{const[a,b]=x.split(':');return{t:numIn(a),s:numIn(b)}}).filter(x=>isFinite(x.t)&&x.s>0);res=QS.rr({jobs:J,q:numIn($('[data-q]',host).value),swap:numIn($('[data-w]',host).value)});k=0;draw()};
+  const draw=()=>{const s=res.steps[k];$('[data-st]',host).innerHTML=`<div class="rr" dir="ltr"><div><div class="small">Clock</div><b class="big">${fq(s.clock)}</b></div><div><div class="small">LIST_QUEUE (1)</div><div class="recs">${s.queue.map(x=>`<span class="rec">Job ${x.id}<i> arr ${fq(x.arr)}, s ${fq(x.s)}</i></span>`).join('')||'<span class="muted">فارغ</span>'}</div></div><div><div class="small">LIST_CPU (2)</div><div class="recs">${s.cpu?`<span class="rec on">Job ${s.cpu.id}<i> بعد الدورة يبقى ${fq(s.cpu.s)}</i></span>`:'<span class="muted">فارغ</span>'}</div></div><div><div class="small">Event list (25)</div><div class="recs">${s.ev.map(e=>`<span class="rec">${fq(e.t)}<i> ${e.type==='arr'?'EVENT_ARRIVAL':'EVENT_END_CPU_RUN'}</i></span>`).join('')||'<span class="muted">فارغة</span>'}</div></div></div>`;
+    $('[data-say]',host).innerHTML=s.type==='init'?'اضغط «الحدث التالي». كل Job يأخذ دورة طولها q + τ، أو s + τ إذا بقي له أقل من q.':`<b>${fq(s.clock)}:</b> ${s.say}`;
+    $('[data-rsp]',host).innerHTML=s.resp.length?`أزمنة الاستجابة: ${s.resp.map(([i,R])=>`Job ${i}: ${fq(R)}`).join('، ')}. المتوسط = ${fq(s.resp.reduce((a,x)=>a+x[1],0)/s.resp.length)}`:'';
+    $('[data-pv]',host).disabled=!k;$('[data-nx]',host).disabled=k>=res.steps.length-1};
+  $('[data-nx]',host).onclick=()=>{k++;draw()};$('[data-pv]',host).onclick=()=>{k--;draw()};$('[data-rs]',host).onclick=run;$$('input',host).forEach(e=>e.onchange=run);run()}
+
+/* ---------- true or false ---------- */
+/* `x` marks a formula; other code runs are found by codeRuns */
+const isoH=T=>T.split('`').map((t,k)=>{if(k%2)return'<bdi dir="ltr" class="mono">'+t+'</bdi>';let o='',l=0;for(const[i,j]of codeRuns(t)){o+=t.slice(l,i)+'<bdi dir="ltr">'+t.slice(i,j)+'</bdi>';l=j}return o+t.slice(l)}).join('');
+function TF(host,items,{n=0}={}){host.classList.add('lab','tfl');let list,sc,an;
+  const go=()=>{list=shuffle(items).slice(0,n||items.length);sc=0;an=0;host.innerHTML=`<div class="lab-h"><span class="ttl">صح أم خطأ</span><span class="muted small" data-s></span><span class="spacer"></span><button class="btn quiet" data-again>خلط من جديد</button></div><ol class="tf">${list.map((x,i)=>`<li data-i="${i}"><div class="tfq">${isoH(x[0])}</div><div class="row"><button class="btn" data-a="1">صح</button><button class="btn" data-a="0">خطأ</button></div><div class="fb"></div></li>`).join('')}</ol>`;
+    $('[data-again]',host).onclick=go;$$('.tf li',host).forEach(li=>$$('[data-a]',li).forEach(b=>b.onclick=()=>{const x=list[+li.dataset.i],ok=(b.dataset.a==='1')===x[1];an++;if(ok)sc++;$$('[data-a]',li).forEach(y=>{y.disabled=true;if((y.dataset.a==='1')===x[1])y.classList.add('ok')});if(!ok)b.classList.add('no');const f=$('.fb',li);f.className='fb '+(ok?'ok':'no');f.innerHTML=`<b class="h">${ok?'صح':'غلط'}: العبارة ${x[1]?'صحيحة':'خاطئة'}.</b>${isoH(x[2])}`;$('[data-s]',host).textContent=`${sc} من ${an}`}))};go()}
+
+/* ---------- Kendall notation ---------- */
+function KendallLab(host){host.classList.add('lab','knd');host.innerHTML=`<div class="lab-h"><span class="ttl">فكّ رموز كيندال</span></div><label class="small">اكتب الصيغة A/B/m/K/L<input class="rx-p" data-k dir="ltr" value="M/M/6/10/20" autocomplete="off" spellcheck="false"></label><div class="row" data-c></div><div data-o></div>`;
+  const ex=['M/M/1','M/M/6/10/20','M/Er/2','M/M/2/5','Er/M/3/∞/100'];$('[data-c]',host).innerHTML='<span class="small muted">أمثلة:</span>'+ex.map(x=>`<button class="chip" data-x="${x}" dir="ltr">${x}</button>`).join('');
+  const dist=x=>x==='M'?'أسي بالخاصية الماركوفية (M)':/^E(r|k)?\d*$/i.test(x)?'Erlang (Er)':x?`توزيع رمزه ${esc(x)}`:'';
+  const draw=()=>{const p=$('[data-k]',host).value.trim().split('/').map(s=>s.trim()),o=$('[data-o]',host);if(p.length<3||p.length>5||!p[0]||!p[1]||!p[2]){o.innerHTML='<div class="co warn">A/B/m إجبارية. K و L اختيارية.</div>';return}
+    const rows=[['A',p[0],'توزيع أزمنة ما بين الوصول: '+dist(p[0])],['B',p[1],'توزيع أزمنة الخدمة S<sub>i</sub>: '+dist(p[1])],['m',p[2],`عدد المخدمات على التوازي = ${esc(p[2])}`],['K',p[3]||'∞',p[3]?`الطول الأعظمي للرتل = ${esc(p[3])}`:'غير مكتوب ⇐ لا نهاية (∞)'],['L',p[4]||'∞',p[4]?`حجم المجتمع = ${esc(p[4])}`:'غير مكتوب ⇐ لا نهاية (∞)']];
+    o.innerHTML=`<div class="tw"><table><tbody>${rows.map(r=>`<tr><td class="mono">${r[0]}</td><td class="mono" dir="ltr">${esc(r[1])}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>`};
+  $('[data-k]',host).oninput=draw;$$('[data-x]',host).forEach(b=>b.onclick=()=>{$('[data-k]',host).value=b.dataset.x;draw()});draw()}
+
+/* ---------- distributions ---------- */
+function DistLab(host){host.classList.add('lab','dsl');let kind='exp';const P={uni:{a:1,b:10},exp:{l:1},nor:{m:5,s:1.5},erl:{n:3,a:1}};
+  const fx={uni:(x,p)=>x>=p.a&&x<=p.b?1/(p.b-p.a):0,exp:(x,p)=>x<0?0:p.l*Math.exp(-p.l*x),nor:(x,p)=>Math.exp(-((x-p.m)**2)/(2*p.s*p.s))/Math.sqrt(2*Math.PI*p.s*p.s),erl:(x,p)=>{if(x<=0)return 0;let fa=1;for(let i=2;i<p.n;i++)fa*=i;return x**(p.n-1)*Math.exp(-x/p.a)/(p.a**p.n*fa)}};
+  const F={uni:'f(x) = 1 / (b − a) ,  a ≤ x ≤ b',exp:'f(x) = λ e<sup>−λx</sup> ,  x ≥ 0',nor:'f(x) = (1 / √(2πσ²)) e<sup>−(x−μ)² / 2σ²</sup>',erl:'f(x) = x<sup>n−1</sup> e<sup>−x/α</sup> / (α<sup>n</sup> (n−1)!) ,  x &gt; 0'};
+  const M={uni:p=>`المتوسط = (a + b)/2 = ${fq((p.a+p.b)/2)}`,exp:p=>`المتوسط = 1/λ = ${fq(1/p.l)}`,nor:p=>`المتوسط μ = ${fq(p.m)}، وعنده أعظم قيمة`,erl:p=>`مجموع ${p.n} توزيعات أسية، متوسط كل واحد α = ${fq(p.a)}${p.n===1?'. n = 1 يعطي التوزيع الأسي: أعظم قيمة عند 0':''}`};
+  const R={uni:[['a',0,9,0.5],['b',1,12,0.5]],exp:[['l',0.2,3,0.1,'λ']],nor:[['m',1,9,0.5,'μ'],['s',0.5,3,0.1,'σ']],erl:[['n',1,6,1],['a',0.5,3,0.1,'α']]};
+  host.innerHTML=`<div class="lab-h"><span class="ttl">التوزيعات الاحتمالية</span><div class="seg" data-s></div></div><p class="fm" dir="ltr" data-f></p><div class="row" data-r></div><div data-g></div><p class="small" data-m></p><p class="small muted">مطلوب منك القانون فقط. الرسم للفهم.</p>`;
+  const draw=()=>{const p=P[kind];$('[data-f]',host).innerHTML=F[kind];$('[data-m]',host).textContent=M[kind](p);
+    const W=600,H=170,xs=[],X0=0,X1=12;let mx=0;for(let i=0;i<=240;i++){const x=X0+(X1-X0)*i/240,y=fx[kind](x,p);xs.push([x,y]);if(isFinite(y))mx=Math.max(mx,y)}mx=Math.min(mx,3)||1;
+    const sx=x=>30+(x-X0)/(X1-X0)*(W-40),sy=y=>H-20-Math.min(y,mx)/mx*(H-40);let d='';xs.forEach(([x,y],i)=>d+=`${i?'L':'M'}${sx(x)} ${sy(y)}`);
+    $('[data-g]',host).innerHTML=`<svg viewBox="0 0 ${W} ${H}" class="qbc"><line x1="30" y1="${H-20}" x2="${W-6}" y2="${H-20}" class="ax"/><line x1="30" y1="${H-20}" x2="30" y2="8" class="ax"/>${[0,2,4,6,8,10,12].map(x=>`<text x="${sx(x)}" y="${H-6}" class="tk">${x}</text>`).join('')}<text x="6" y="16" class="lb">f(x)</text><path d="${d}" class="ln acc"/></svg>`};
+  const ctl=()=>{$('[data-r]',host).innerHTML=R[kind].map(([k,a,b,s,l])=>`<label class="small">${l||k} = <b data-vv="${k}">${P[kind][k]}</b><input type="range" min="${a}" max="${b}" step="${s}" value="${P[kind][k]}" data-k="${k}" dir="ltr"></label>`).join('');
+    $$('[data-k]',host).forEach(e=>e.oninput=()=>{P[kind][e.dataset.k]=+e.value;if(kind==='uni'&&P.uni.b<=P.uni.a)P.uni.b=P.uni.a+0.5;$(`[data-vv="${e.dataset.k}"]`,host).textContent=e.value;draw()});draw()};
+  Seg($('[data-s]',host),[['uni','منتظم'],['exp','أسي'],['nor','طبيعي'],['erl','Erlang']],kind,v=>{kind=v;ctl()});ctl()}
+
+/* ---------- mock exam (same behaviour as the other courses) ---------- */
+const optH=x=>x[0]==='<'?x:/[\u0600-\u06FF]/.test(x)?x:`<span class="en mono" style="white-space:normal">${esc(x)}</span>`;
+function qView(host,q,{fb=true,sel=null,onPick}={}){const ord=q.ord||(q.ord=shuffle([...q.o.keys()]));host.innerHTML=`<div class="qq">${q.q}</div>${q.fig||''}<div class="opts">${ord.map((k,i)=>`<button class="opt" data-k="${k}"><span class="k">${i+1}</span><span>${optH(q.o[k])}</span></button>`).join('')}</div><div class="fb" aria-live="polite"></div>`;const bs=$$('.opt',host);
+  const mark=k=>{bs.forEach(b=>{b.disabled=true;if(+b.dataset.k===0)b.classList.add('ok');else if(+b.dataset.k===k)b.classList.add('no')});const z=$('.fb',host);z.className='fb '+(k===0?'ok':'no');z.innerHTML=`<b class="h">${k===0?'صح':k==null?'بلا جواب':'غلط'}</b>${q.w}`};
+  if(fb==='done'){mark(sel);return}bs.forEach(b=>{if(sel===+b.dataset.k)b.classList.add('sel');b.onclick=()=>{const k=+b.dataset.k;if(fb)mark(k);else bs.forEach(x=>x.classList.toggle('sel',x===b));onPick&&onPick(k)}})}
+function Exam(host,{mk,key='mock',mins=30,intro='',again='امتحان جديد',prac=true}={}){let qs,ans,i,t0,tm,done,pr,N=0;
+  const home=()=>{const h=store.get(key,[]);host.innerHTML=`<p>${intro}</p><div class="row"><button class="btn pri" data-go>ابدأ الامتحان</button>${prac?'<button class="btn" data-pr>تدريب: تصحيح بعد كل سؤال</button>':''}</div>${h.length?`<p class="muted small">نتائجك السابقة: ${h.map(x=>`${x} من ${N||mk().length}`).join('، ')}</p>`:''}`;const go=p=>{qs=mk();N=qs.length;ans=Array(N).fill(null);i=0;t0=Date.now();done=false;pr=p;clearInterval(tm);if(!p)tm=setInterval(tick,1000);draw()};$('[data-go]',host).onclick=()=>go(false);if(prac)$('[data-pr]',host).onclick=()=>go(true)};
+  const tick=()=>{const l=Math.max(0,mins*60-((Date.now()-t0)/1000|0)),e=$('[data-t]',host);if(e)e.textContent=`${l/60|0}:${String(l%60).padStart(2,'0')}`;if(!l)end()};
+  const end=()=>{if(done)return;done=true;clearInterval(tm);if(!pr){const h=store.get(key,[]);h.unshift(ans.filter(x=>x===0).length);store.set(key,h.slice(0,6))}i=0;draw()};
+  const draw=()=>{const r=ans.filter(x=>x===0).length,by={};if(done)qs.forEach((q,k)=>{by[q.t]=by[q.t]||[0,0];by[q.t][1]++;if(ans[k]===0)by[q.t][0]++});
+    host.innerHTML=`${done?`<p class="qq">النتيجة: ${r} من ${N}</p><p class="small">${Object.entries(by).map(([t,[a,b]])=>`<span class="chip ${a<b?'dat':'acc'}">${t}: ${a} من ${b}</span>`).join(' ')}</p><p class="muted small">اضغط رقم أي سؤال لترى الشرح. الأحمر غلط.</p>`:`<div class="qmeta"><span>سؤال ${i+1} من ${N}</span><span class="chip">${qs[i].t}</span><span class="spacer"></span>${pr?`<span>${r} صح</span>`:'<span class="timer" data-t></span>'}</div>`}<div class="ex-nav">${qs.map((_,k)=>`<button data-g="${k}" class="${k===i?'c ':''}${done||(pr&&ans[k]!=null)?(ans[k]===0?'r':'w'):ans[k]!=null?'a':''}" aria-label="سؤال ${k+1}">${k+1}</button>`).join('')}</div><div data-q></div><div class="ctrls"><button class="btn" data-pv ${i?'':'disabled'}>السابق</button><button class="btn pri" data-nx ${i<N-1?'':'disabled'}>التالي</button><span class="spacer"></span><button class="btn" data-end>${done?again:pr?'أنهِ التدريب':'سلّم'}</button></div>`;
+    qView($('[data-q]',host),qs[i],{fb:done||(pr&&ans[i]!=null)?'done':pr,sel:ans[i],onPick:k=>{ans[i]=k;const b=$$('.ex-nav button',host)[i];if(pr){b.classList.add(k===0?'r':'w');const c=$('.qmeta span:last-child',host);if(c)c.textContent=`${ans.filter(x=>x===0).length} صح`}else b.classList.add('a')}});$$('[data-g]',host).forEach(b=>b.onclick=()=>{i=+b.dataset.g;draw()});$('[data-pv]',host).onclick=()=>{i--;draw()};$('[data-nx]',host).onclick=()=>{i++;draw()};$('[data-end]',host).onclick=()=>{if(done)return home();const l=ans.filter(x=>x==null).length;if(pr||!l||confirm(`بقي ${l} سؤال بلا جواب. تسلّم؟`))end()};if(!done&&!pr)tick()};home()}
+const FQ=(t,q,o,w)=>({t,q,o,w});
+function Order(host,{items,ask='اضغط العناصر بالترتيب الصحيح'}){let got=[];const draw=()=>{const left=shuffle(items.filter(x=>!got.includes(x)));host.innerHTML=`<p class="small">${ask}</p><ol class="ord-done">${got.map(x=>`<li>${x}</li>`).join('')}</ol><div class="row">${left.map(x=>`<button class="chip ord" data-x="${esc(x)}">${x}</button>`).join('')}</div><div class="fb" aria-live="polite"></div><div class="row"><button class="btn quiet" data-r>من جديد</button></div>`;
+  $$('[data-x]',host).forEach(b=>b.onclick=()=>{const x=items.find(y=>esc(y)===esc(b.dataset.x)||y===b.dataset.x);if(x===items[got.length]){got.push(x);draw();if(got.length===items.length){const f=$('.fb',host);f.className='fb ok';f.innerHTML='<b class="h">صح</b>الترتيب كامل.'}}else{const f=$('.fb',host);f.className='fb no';f.innerHTML='<b class="h">غلط</b>ليس هذا التالي.'}});$('[data-r]',host).onclick=()=>{got=[];draw()}};draw()}
+window.__QS={QS,MM1};
+
+/* page widgets */
+
+const P6={n:'مثال n = 6',A:[0.4,1.2,0.5,1.7,0.2,1.6,0.2,1.4,1.9],S:[2,0.7,0.2,1.1,3.7,0.6],stop:{delays:6},say:'مثال الملف: M/M/1، FIFO، تنتهي المحاكاة عند Number delayed = 6.'};
+const P3={n:'تمرين n = 3',A:[0.2,0.8,0.1,0.8,0.3,0.2],S:[1,0.8,0.4,0.3,0.2],stop:{delays:3},say:'تمرين الملف: تنتهي المحاكاة عند n = 3.'};
+const P2={n:'مخدمان',A:[0.2,0.1,0.3,0.5,0.2],S:[0.3,0.7,1,0.9,0.5],t0:2,servers:2,stop:{delays:5},say:'مخدمان ورتل مشترك، t0 = 2. الزبون يأخذ أول مخدم فارغ.'};
+QBChart($('#ch6'),QS.sim(P6));
+const r0=QS.sim(P6);$('#box0').innerHTML=boxHTML(r0.steps[2],r0,1,null);
+BoxSim($('#walk6'),{presets:[P6]});BoxSim($('#walk3'),{presets:[P3]});BoxSim($('#walk2'),{presets:[P2]});
+CTable($('#two5'),{A:P2.A,S:P2.S,t0:2,servers:2,practice:true,title:'احسب t و D و C بمخدمين'});
+QBDraw($('#drw'),{preset:P6});HandDrill($('#hd'));
+const AR=[];for(let i=0;i<14;i++){const p=(Math.round(Math.random()*40)+5)/10,d=(Math.round(Math.random()*15)+1)/10,v=Math.floor(Math.random()*3),a=(Math.round(Math.random()*30))/10;AR.push([p,d,v,a])}
+/* wrong options are the usual mistakes: the value of the new box, forgetting the old area, multiplying by the clock */
+const OPT={};const GA=AR.map(([p,d,v,a])=>{const c=QS.r(p+d),R=fq(QS.r(a+d*v)),o=new Set([R]);[QS.r(a+d*(v+1)),QS.r(d*v),QS.r(a+c*v),QS.r(a+d*(v+2)),QS.r(a+d)].forEach(y=>{if(o.size<4)o.add(fq(y))});let z=1;while(o.size<4)o.add(fq(QS.r(a+d*v+0.1*z++)));OPT[R]=[...o];
+  return[`Area القديمة = ${a}. الصندوق السابق: clock = ${p} والقيمة (Q أو B) = ${v}. الحدث التالي عند ${c} وبعده تصير القيمة ${v+1}. ما Area الجديدة؟`,R,`${a} + (${c} − ${p}) × ${v} = ${R}. نضرب بالقيمة السابقة ${v} وليس الجديدة ${v+1}.`]});
+miniGame($('#ga'),$('#gaS'),GA,ans=>shuffle(OPT[ans]));
+
+/* why */
+$('#whyList').innerHTML=DATA.why.map(([q,a])=>`<details><summary>${esc(q)}</summary><div class="ans">${esc(a)}</div></details>`).join('');
+$('#whyAll').onclick=()=>$$('#whyList details').forEach(d=>d.open=true);$('#whyNone').onclick=()=>$$('#whyList details').forEach(d=>d.open=false);
+
+/* quiz */
+const qMode=Seg($('#qzMode'),[['practice','تدريب'],['exam','امتحان 20 سؤال']],'practice'),qPool=Seg($('#qzPool'),[['all','كل الأسئلة'],['wrong','أخطائي السابقة'],['weak','الأقسام الضعيفة']],'all');
+let QZ=null;
+function qPoolIdx(kind){const all=DATA.quiz.map((_,i)=>i);if(kind==='wrong')return all.filter(i=>qstats[i]&&qstats[i].w>0);
+  if(kind==='weak')return all.filter(i=>isWeak(DATA.quiz[i][0]));return all}
+function qTick(){if(!QZ||!QZ.exam||QZ.done)return;const left=Math.max(0,QZ.limit-((Date.now()-QZ.t0)/1000|0));const el=$('#qzTimer');if(el)el.textContent=`${left/60|0}:${String(left%60).padStart(2,'0')}`;if(left<=0)qFinish()}
+function qStart(){const exam=qMode.get()==='exam';let pool=qPoolIdx(qPool.get());
+  if(!pool.length){$('#qzBody').innerHTML=`<p class="muted">${qPool.get()==='wrong'?'ما عندك أخطاء مسجلة بعد. ابدأ بكل الأسئلة.':'ما في أقسام ضعيفة بعد. حل الاختبار أولاً.'}</p>`;return}
+  pool=shuffle(pool);if(exam)pool=pool.slice(0,20);
+  QZ={exam,pool,i:0,ans:[],t0:Date.now(),limit:15*60,timer:null,done:false};
+  if(exam)QZ.timer=setInterval(qTick,1000);qShow()}
+function qShow(){const i=QZ.pool[QZ.i],q=DATA.quiz[i];
+  $('#qzBody').innerHTML=`<div class="qmeta"><span>سؤال ${QZ.i+1} من ${QZ.pool.length}</span><span class="chip">${secTitle($('#'+q[0]))}</span>${QZ.exam?'<span class="spacer"></span><span>الوقت الباقي</span><span class="timer" id="qzTimer"></span>':''}</div><div id="qzQ"></div><div class="row end"><button class="btn pri" id="qzNx" disabled>${QZ.i===QZ.pool.length-1?'النتيجة':'التالي'}</button></div>`;
+  qTick();
+  QZ.r=renderQ($('#qzQ'),q,{feedback:!QZ.exam,onAnswer:(ok,k)=>{QZ.ans[QZ.i]={i,ok,k};record(i,ok);$('#qzNx').disabled=false;$('#qzNx').focus({preventScroll:true})}});
+  $('#qzNx').onclick=()=>{QZ.i++;QZ.i<QZ.pool.length?qShow():qFinish()}}
+function qFinish(){if(QZ.done)return;QZ.done=true;clearInterval(QZ.timer);const n=QZ.pool.length,r=QZ.ans.filter(x=>x&&x.ok).length,pct=Math.round(r/n*100);
+  const by={};QZ.pool.forEach((qi,j)=>{const s=DATA.quiz[qi][0];by[s]=by[s]||{r:0,n:0};by[s].n++;if(QZ.ans[j]&&QZ.ans[j].ok)by[s].r++});
+  const wrong=QZ.pool.filter((qi,j)=>!QZ.ans[j]||!QZ.ans[j].ok);
+  if(QZ.exam){const h=store.get('exams',[]);h.unshift({d:Date.now(),r,n});store.set('exams',h.slice(0,5))}
+  $('#qzBody').innerHTML=`<p class="qq">النتيجة: ${r} من ${n} (${pct}%)</p>
+   <div class="tw"><table><thead><tr><th>القسم</th><th class="c">صح</th><th></th></tr></thead><tbody>${Object.entries(by).map(([s,v])=>`<tr><td>${secTitle($('#'+s))}</td><td class="c mono">${v.r}/${v.n}</td><td>${v.r<v.n?`<a href="#${s}">راجع القسم</a>`:'<span class="muted">تمام</span>'}</td></tr>`).join('')}</tbody></table></div>
+   ${wrong.length?`<h3>الأسئلة التي أخطأت فيها</h3><ul>${wrong.map(qi=>`<li>${esc(DATA.quiz[qi][1])} الجواب: <b>${esc(DATA.quiz[qi][2][DATA.quiz[qi][3]])}</b></li>`).join('')}</ul><button class="btn pri" id="qzRetry">أعد الأسئلة الخاطئة</button>`:'<p><span class="verdict ok">ولا غلطة. انتقل لبطاقات الحفظ.</span></p>'}`;
+  const rb=$('#qzRetry');if(rb)rb.onclick=()=>{QZ={exam:false,pool:shuffle(wrong),i:0,ans:[],done:false};qShow()};histUI()}
+function histUI(){const h=store.get('exams',[]);$('#qzHistory').textContent=h.length?'آخر امتحاناتك: '+h.map(x=>`${x.r}/${x.n}`).join('، '):''}
+$('#qzStart').onclick=()=>{if(QZ&&!QZ.done&&QZ.ans.length&&!confirm('في اختبار شغّال. تبدأ من جديد؟'))return;if(QZ)clearInterval(QZ.timer);qStart()};histUI();
+
+/* deck */
+let boxes=store.get('cards',null)||DATA.cards.map(()=>1);if(boxes.length!==DATA.cards.length)boxes=DATA.cards.map((_,i)=>boxes[i]||1);
+const session=store.get('session',0)+1;store.set('session',session);
+let queue=[],qpos=0;
+function buildQueue(all){queue=shuffle(DATA.cards.map((_,i)=>i).filter(i=>all||boxes[i]===1||(boxes[i]===2&&session%2===0)||(boxes[i]===3&&session%4===0)));if(!queue.length)queue=shuffle(DATA.cards.map((_,i)=>i));qpos=0;deckShow()}
+function deckShow(){const c=$('#fc');c.classList.add('noanim');c.classList.remove('flip');void c.offsetWidth;c.classList.remove('noanim');
+  const b=[1,2,3].map(x=>boxes.filter(y=>y===x).length);$('#boxes').innerHTML=`<span>الصندوق 1: ${b[0]}</span><span>الصندوق 2: ${b[1]}</span><span>الصندوق 3: ${b[2]}</span>`;
+  if(qpos>=queue.length){$('#fcF').textContent='خلصت بطاقات هذه الجلسة';$('#fcB').textContent='ارجع بكرة، أو اضغط «راجع كل البطاقات».';$('#fcPos').textContent='';$('#fcAgain').disabled=$('#fcKnow').disabled=true;return}
+  $('#fcAgain').disabled=$('#fcKnow').disabled=false;const i=queue[qpos];$('#fcF').textContent=DATA.cards[i][0];$('#fcB').textContent=DATA.cards[i][1];$('#fcPos').textContent=`${qpos+1} من ${queue.length}، الصندوق ${boxes[i]}. اضغط البطاقة أو مسافة لتقلبها.`}
+function grade(know){if(qpos>=queue.length)return;const i=queue[qpos];boxes[i]=know?Math.min(3,boxes[i]+1):1;store.set('cards',boxes);if(!know)queue.push(i);qpos++;deckShow()}
+function deckJump(i){queue=[i,...shuffle(DATA.cards.map((_,j)=>j).filter(j=>j!==i))];qpos=0;deckShow()}
+$('#fc').onclick=()=>$('#fc').classList.toggle('flip');$('#fcAgain').onclick=()=>grade(false);$('#fcKnow').onclick=()=>grade(true);
+$('#fcAll').onclick=()=>buildQueue(true);$('#fcResetBoxes').onclick=()=>{if(confirm('ترجع كل البطاقات للصندوق 1؟')){boxes=DATA.cards.map(()=>1);store.set('cards',boxes);buildQueue(true)}};
+buildQueue(false);
+
+keyScope=(e,inBtn)=>{
+  if(curId==='cards'){if(e.key===' '&&!inBtn){e.preventDefault();$('#fc').classList.toggle('flip');return true}if(e.key==='1'){grade(false);return true}if(e.key==='2'){grade(true);return true}}
+  if(curId==='quiz'&&QZ&&!QZ.done&&QZ.r){if(/^[1-4]$/.test(e.key)){QZ.r.pickNum(+e.key);return true}if(e.key==='Enter'&&!inBtn){const b=$('#qzNx');if(b&&!b.disabled)b.click();return true}}
+  return false};
+
+const h=location.hash.slice(1);
+if(h&&$('#'+h))setTimeout(()=>go(h),60);
+else{const pos=store.get('pos',null);if(pos&&pos!=='map'&&$('#'+pos))setTimeout(()=>toast('وقفت آخر مرة عند: '+secTitle($('#'+pos)),'تابع من هناك',()=>go(pos)),700)}
+/* bidi: codeRuns() comes from runs.js */
+const SKIP='pre,.term,bdi,.en,.mono,code,svg,script,style,textarea,.bits,.pkt,.plug,kbd';
+function fixBidi(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const hits=[];
+  for(let n=w.nextNode();n;n=w.nextNode()){if(codeRuns(n.data).length&&n.parentElement&&!n.parentElement.closest(SKIP))hits.push(n)}
+  hits.forEach(n=>{const f=document.createDocumentFragment();let last=0;codeRuns(n.data).forEach(([i,j])=>{f.append(n.data.slice(last,i));const b=document.createElement('bdi');b.dir='ltr';b.textContent=n.data.slice(i,j);if(j-i<22)b.style.whiteSpace='nowrap';f.append(b);last=j});f.append(n.data.slice(last));n.replaceWith(f)})}
+fixBidi($('.content'));
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)fixBidi(n);else if(n.nodeType===3&&n.parentElement)fixBidi(n.parentElement)}))).observe($('.content'),{childList:true,subtree:true});
+document.body.dataset.ready='1';
+})();
+
+</script>
+</body>
+</html>

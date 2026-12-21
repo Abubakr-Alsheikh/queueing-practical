@@ -1,0 +1,556 @@
+<script type="application/json" meta>
+{"out":"practical/4-simlib.html","lecture":"qs-p4","group":"المحاضرات العملية","title":"عملي 4: مكتبة simlib والحاسوب المشترك","short":"simlib و Time-shared",
+"desc":"لوائح simlib و transfer، list_file و list_remove، list_size و list_rank، التوابع التسعة عشر، sampst و timest و filest، كود M/M/1 بـ simlib، ونموذج الحاسوب المشترك بالوقت Round-robin.",
+"h1":"simlib: نفس المحاكاة بلوائح جاهزة",
+"lead":"هذه المحاضرة مصدر أسئلة <b>صح وخطأ</b> (المتحولات والتوابع)، و<b>تحديد اللوائح والـ attributes</b> لمسألة. الملف يقول: «توابع المكتبة تأتي صح أو خطأ مع تصحيح الخطأ والعلامة تأتي على تصحيح الخطأ».",
+"howto":["افهم اللوائح والسجلات و transfer (01، 02)، ثم العب مع لوائح simlib (03) حتى تفهم FIRST و LAST و INCREASING.","احفظ list_size و list_rank (04) والمتحولات (05).","احفظ جدول التوابع (06) و filest و sampst و timest (07): أكثر صح وخطأ من هنا.","تدرب على تحديد اللوائح والـ attributes (08)، ثم اقرأ كود M/M/1 (09).","Time-shared (11 إلى 13): افهم run time و Round-robin بالمحاكي، ثم الكود."],
+"pic":"<svg viewBox='0 0 150 84' aria-hidden='true'><rect x='10' y='14' width='30' height='56' rx='4' class='o'/><path d='M50 26h80M50 42h80M50 58h80' class='p'/></svg>"}
+</script>
+
+<section id="lists" title="بنية simlib: 25 لائحة وسجلات" group="اللوائح">
+  <p class="prose">مكتبة <span class="en">Simlib</span>: مجموعة من القوائم المزدوجة الربط وكلها تقيم معاً في الذاكرة الديناميكية.</p>
+  <ul class="prose">
+   <li data-answer>متخصصة بعملية إجراء المحاكاة وتحتوي على 25 لائحة من 1 حتى 25 ويوجد فيها Records (سجلات). كل سجل لديه على الأكثر 10 attributes وتخزن جميع البيانات كنوع float.</li>
+   <li data-answer>اللائحة 25 مخصصة لـ event list ولها خاصيتان: 1. Event time زمن الحدث. 2. Event type نوع الحدث. يتم حفظ هذه اللائحة مرتبة تصاعدياً بحيث يشير دائماً إلى الحدث التالي.</li>
+   <li data-answer>اللائحة 1 سنخصصها للرتل queue.</li>
+   <li data-answer>اللائحة 2 سنخصصها للمخدم server.</li></ul>
+  <svg class="tl" viewBox="0 0 640 110" role="img" aria-label="لائحة الأحداث 25 مرتبة تصاعدياً حسب الزمن">
+   <text x="320" y="16" class="lb">event list (25): أول سجل هو الحدث التالي</text>
+   <rect x="40" y="30" width="160" height="50" rx="8" class="br"/><text x="120" y="52" class="tk">1: Event time | 2: Event type</text><text x="120" y="72" class="tk">t1</text>
+   <rect x="240" y="30" width="160" height="50" rx="8" class="br"/><text x="320" y="52" class="tk">Event time | Event type</text><text x="320" y="72" class="tk">t2</text>
+   <rect x="440" y="30" width="160" height="50" rx="8" class="br"/><text x="520" y="52" class="tk">Event time | Event type</text><text x="520" y="72" class="tk">t3</text>
+   <path d="M200 55H240M400 55H440" class="ax"/><text x="320" y="102" class="lb">t1 ≤ t2 ≤ t3</text></svg>
+  <div class="co note"><span class="t">ملاحظة 1</span>لا يمكن الإضافة أو الحذف المباشر للوائح ولا يمكن الحصول على حجمها لذا سنلجأ إلى مصفوفات مساعدة.</div>
+  <div class="co memo"><span class="t">للحفظ</span>25 لائحة، 10 خصائص، كلها float. اللائحة <b>25</b> = الأحداث. 1 = رتل، 2 = مخدم (في مثالنا).</div>
+</section>
+
+<section id="transfer" title="المصفوفة transfer" group="اللوائح">
+  <p class="prose" data-answer>مصفوفة من النوع float لها 10 حجرات، وظيفتها: هي مصفوفة buffer تستخدم لإضافة قيم على اللائحة، حيث توضع القيم المراد إضافتها في مصفوفة transfer ثم نستخدم تعليمة الإضافة على اللائحة لكي نضيف القيم على اللائحة (وكذلك بالنسبة للحذف)، فقط تخزن مؤقت للقيم لنقلها للوائح.</p>
+  <div class="co note"><span class="t">ملاحظة 2</span>مصفوفة transfer مصفوفة مساعدة للحذف والإضافة على اللائحة. Transfer هو ريكورد Buffer أي حدث يتم إضافته أو حذفه تتم إضافة قيمه إلى الـ Transfer.</div>
+  <div class="fm" dir="ltr">transfer[1] = 1.6;       /* 1 هنا تدل على زمن الوصول */<br>list_file(LAST, 1);</div>
+</section>
+
+<section id="file" title="list_file و list_remove" group="اللوائح">
+  <p class="prose"><b>تابع الإضافة <span class="mono">list_file(option, list)</span>:</b> يستخدم لإضافة سجل إلى اللائحة المحددة بالبارامتر الثاني list (int) عن طريق نسخ خصائصه من مصفوفة الـ transfer ووضعها في الموقع الذي يحدده البارامتر option الذي يأخذ القيم:</p>
+  <div class="tw"><table><thead><tr><th>option</th><th>المعنى</th></tr></thead><tbody>
+   <tr><td class="mono">1 (FIRST)</td><td data-answer>الإضافة في بداية اللائحة (قبل أول سجل)</td></tr><tr><td class="mono">2 (LAST)</td><td data-answer>الإضافة في نهاية اللائحة (بعد آخر سجل)</td></tr>
+   <tr><td class="mono">3 (INCREASING)</td><td data-answer>ترتيب تصاعدي حسب الخاصية list_rank[list]. عند تساوي القيم: قاعدة FIFO</td></tr><tr><td class="mono">4 (DECREASING)</td><td data-answer>ترتيب تنازلي حسب الخاصية list_rank[list]. عند تساوي القيم: قاعدة FIFO</td></tr></tbody></table></div>
+  <div class="co warn"><span class="t">ملاحظة</span>عند استخدام INCREASING / DECREASING يجب ضبط <span class="mono">list_rank[list]</span> أولاً.</div>
+  <p class="prose"><b>تابع الحذف <span class="mono">list_remove(option, list)</span>:</b> يستخدم لإزالة سجل من اللائحة المحددة list (int) مع نسخ خصائصه تلقائياً إلى مصفوفة transfer لنتمكن من قراءتها ويحدد موضع الإزالة البارامتر option بأحد الأمرين: 1. First: حذف أول سجل في اللائحة. 2. Last: حذف آخر سجل في اللائحة.</p>
+  <h3>العب باللوائح</h3>
+  <p class="small">اكتب قيماً في transfer، اختر رقم اللائحة، ثم اضغط list_file. جرّب INCREASING بدون list_rank وشوف ماذا يحصل.</p>
+  <div id="lsl"></div>
+</section>
+
+<section id="aux" title="list_size و list_rank" group="اللوائح">
+  <ol class="prose">
+   <li><b class="mono">list_size[list]</b>: <span data-answer>مصفوفة من 25 عنصر من النوع int وظيفتها: ترجع حجم كل لائحة (عدد السجلات في لائحة list).</span><br>مثال: لمعرفة حال المخدم <span class="mono">list_size[2]</span>: 1 = المخدم busy، 0 = المخدم فارغ. ولمعرفة عدد الزبائن في الرتل <span class="mono">list_size[1]</span>.</li>
+   <li><b class="mono">list_rank[list]</b>: <span data-answer>مصفوفة من 25 عنصر من النوع int وظيفتها: تحديد رقم الخاصية attribute التي ترتب على أساسها السجلات داخل اللائحة list (تصاعدياً أو تنازلياً عند استخدام list_file).</span><br>مثال: <span class="mono">list_rank[25] = 1</span> ← الترتيب سيكون بناءً على الخاصية الأولى بلائحة الأحداث (الزمن). <span class="mono">list_file(INCREMENT, 25)</span> ← ترتيباً تصاعدياً للخاصية المحددة بـ rank.</li></ol>
+  <div class="co memo"><span class="t">للحفظ</span>size = «كم سجل؟». rank = «على أي خاصية نرتب؟».</div>
+</section>
+
+<section id="svars" title="المتحولات المعرفة ضمنياً" group="التوابع">
+  <div class="tw"><table><tbody>
+   <tr><td class="mono">sim_time</td><td data-answer>ساعة المحاكاة من نوع float</td></tr>
+   <tr><td class="mono">next_event_type</td><td data-answer>متغير من النوع int يخزن فيه رقم نوع الحدث التالي المراد تنفيذه (1 للوصول، 2 للمغادرة)</td></tr>
+   <tr><td class="mono">maxatr</td><td data-answer>متغير من النوع int يحدد العدد الأعظمي للخصائص المسموح به في أي سجل ضمن لوائح المحاكاة أعلى قيمة 10 وأقل قيمة 4 (يقلل استهلاك الذاكرة ويسرع تنفيذ البرنامج)</td></tr></tbody></table></div>
+  <div class="co warn"><span class="t">من الكود</span><span class="mono">maxatr = 4;  /* NEVER SET maxatr TO BE SMALLER THAN 4. */</span></div>
+</section>
+
+<section id="funcs" title="توابع simlib: 19 تابعاً بأربع مجموعات" group="التوابع">
+  <div class="tw"><table><thead><tr><th>المجموعة</th><th>التابع</th><th>وظيفته</th></tr></thead><tbody>
+   <tr><td rowspan="3">أولاً: التهيئة وإدارة اللوائح</td><td class="mono">init_simlib()</td><td data-answer>يستدعى في بداية كل تشغيل للمحاكاة داخل main() يقوم بحجز الذاكرة للوائح وتهيئة مؤشراتها، وتصفير ساعة المحاكاة، وضبط list_rank[Event_list] على الخاصية EVENT_TIME = 1، وتصفير جميع مراكمات timest, sampst</td></tr>
+   <tr><td class="mono">list_file(option, list)</td><td>إضافة سجل</td></tr><tr><td class="mono">list_remove(option, list)</td><td>حذف سجل</td></tr>
+   <tr><td rowspan="3">ثانياً: إدارة الأحداث والزمن</td><td class="mono">timing()</td><td data-answer>يسحب الحدث الأصغر زمناً (أول سجل من لائحة 25 لأنها مرتبة مسبقاً) ويحدث قيمة sim_time, next_event_type</td></tr>
+   <tr><td class="mono">event_schedule(time_of_event, type_of_event)</td><td data-answer>يجدول حدثاً جديداً من النوع type_of_event يقع عند الزمن time_of_event داخل لائحة الأحداث مع الحفاظ على ترتيبها تصاعدياً</td></tr>
+   <tr><td class="mono">event_cancel(event_type)</td><td data-answer>يحذف أول حدث في لائحة الأحداث الذي يحمل نوع event_type ويضع الخصائص في المصفوفة transfer</td></tr>
+   <tr><td rowspan="6">ثالثاً: جمع الإحصائيات وطباعتها</td><td class="mono">filest(list)</td><td data-answer>يتم استدعاؤه في نهاية المحاكاة يرجع بيانات مختصرة عن عدد السجلات في اللائحة ويخزن القيم في المصفوفة transfer[i]</td></tr>
+   <tr><td class="mono">out_filest(unit, lowfile, highfile)</td><td data-answer>يستخدم filest لطباعة إحصائيات عدد السجلات في اللوائح</td></tr>
+   <tr><td class="mono">timest(value, variable)</td><td data-answer>يراكم ويلخص البيانات المستمرة</td></tr><tr><td class="mono">sampst(value, variable)</td><td data-answer>يراكم ويلخص البيانات المتقطعة</td></tr>
+   <tr><td class="mono">out_timest(unit, lowvar, highvar)</td><td rowspan="2">يطبعان على ملف الخرج unit قيم كل متغير من lowvar إلى highvar</td></tr><tr><td class="mono">out_sampst(unit, lowvar, highvar)</td></tr>
+   <tr><td rowspan="2">رابعاً: توليد القيم العشوائية</td><td class="mono">expon(mean, stream)، random_integer(prob_distrib[], stream)، uniform(a, b, stream)، lcgrand(stream)</td><td>المطالبين فيه فقط: 1، 2، 3، 4. حيث mean المتوسط، stream المجرى</td></tr>
+   <tr><td class="mono">lcgrandst(Zset, stream)، lcgrandgt(stream)</td><td>غير مطلوبين</td></tr></tbody></table></div>
+  <p class="small muted">الملف عدّ 18 تابعاً بأسمائها. التاسع عشر في المكتبة الأصلية هو <span class="mono">erlang(m, mean, stream)</span> لتوليد قيم Erlang، والملف لم يذكره.</p>
+  <h3>لعبة: أي تابع؟</h3><div class="lab"><div id="gf"></div><p class="muted small" id="gfS"></p></div>
+</section>
+
+<section id="stats" title="filest و sampst و timest" group="التوابع">
+  <p class="prose"><b class="mono">filest(list)</b> يملأ transfer بـ:</p>
+  <div class="cards"><div class="card"><h4>filest(1) لائحة الرتل</h4><span class="mono">transfer[1]</span>: متوسط عدد الزبائن في الرتل (المتوسط الزمني حتى لحظة الاستدعاء)<br><span class="mono">transfer[2]</span>: أكبر طول للرتل (Maximum)<br><span class="mono">transfer[3]</span>: أقل طول للرتل (Minimum)</div>
+   <div class="card"><h4>filest(2) لائحة المخدم</h4><span class="mono">transfer[1]</span>: متوسط مشغولية المخدم<br><span class="mono">transfer[2]</span>: أكبر عدد سجلات (المخدم busy)<br><span class="mono">transfer[3]</span>: أقل عدد سجلات (المخدم Idle)</div></div>
+  <h3>أنواع المتحولات: مستمرة، متقطعة</h3>
+  <div class="tw"><table><thead><tr><th></th><th>مستمرة</th><th>متقطعة</th></tr></thead><tbody>
+   <tr><td>أمثلة</td><td data-answer>متوسط عدد الزبائن في الرتل، مشغولية المخدم (نحصل على المساحات من الرسم)</td><td data-answer>الانتظار في الرتل (قيمة لكل زبون)، زمن الاستجابة</td></tr>
+   <tr><td>المراكمة</td><td class="mono" data-answer>timest(value, variable)</td><td class="mono" data-answer>sampst(value, variable)</td></tr>
+   <tr><td>الطباعة</td><td class="mono" data-answer>out_timest(unit, lowvar, highvar)</td><td class="mono" data-answer>out_sampst(unit, lowvar, highvar)</td></tr>
+   <tr><td>ما يُطبع</td><td data-answer>3 قيم: المتوسط الزمني، أكبر قيمة، أصغر قيمة</td><td data-answer>4 قيم: متوسط القيم التي تمت مراكمتها، عدد القيم، أكبر قيمة، أصغر قيمة</td></tr></tbody></table></div>
+  <svg class="tl" viewBox="0 0 640 140" role="img" aria-label="بيانات متقطعة: قيمة انتظار عند كل زبون"><line x1="60" y1="110" x2="600" y2="110" class="ax"/><line x1="60" y1="110" x2="60" y2="14" class="ax"/><text x="40" y="20" class="lb">الانتظار</text><text x="610" y="128" class="lb">الزمن</text>
+   <line x1="180" y1="110" x2="180" y2="60" class="br"/><line x1="290" y1="110" x2="290" y2="30" class="br"/><line x1="400" y1="110" x2="400" y2="80" class="br"/><text x="180" y="128" class="tk">1</text><text x="290" y="128" class="tk">2</text><text x="400" y="128" class="tk">3</text></svg>
+  <ul class="prose"><li><span class="mono">sampst(delay, 5)</span>: لمراكمة الانتظارات، 5 رقم المراكم. للمتقطعة: <span class="mono">sampst(value, variable)</span> راكم value على variable.</li><li><span class="mono">unit</span>: مؤشر لملف الخرج يطبع القيم التالية ولأكثر من متحول. في حال كان متحول واحد فقط: <span class="mono">out_sampst(outfile, 5, 5);</span></li>
+   <li><span class="mono">sampst(0.0, −variable)</span> بإشارة سالبة: يرجع المتوسط (ويملأ transfer). وكذلك timest.</li></ul>
+  <div class="co memo"><span class="t">للحفظ</span><b>s</b>ampst = <b>s</b>amples (قيم منفصلة: انتظار كل زبون). <b>t</b>imest = <b>t</b>ime (قيمة مستمرة عبر الزمن: طول الرتل).</div>
+</section>
+
+<section id="attrs" title="حدد اللوائح والـ attributes" group="المسألة">
+  <p class="prose"><b>مثال:</b> بمثال M/M/1 حدد اللوائح والأتريبيوت الخاصة بها:</p>
+  <div class="tw"><table><thead><tr><th>list</th><th>atr 1</th><th>atr 2</th></tr></thead><tbody><tr><td>Queue 1</td><td data-answer>Arrival time</td><td></td></tr><tr><td>Server 2</td><td>−</td><td>−</td></tr><tr><td>Event list 25</td><td data-answer>Event time</td><td data-answer>Event type</td></tr></tbody></table></div>
+  <div class="co exam"><span class="t">ولا ننسى</span>كتابة رقم اللائحة Event list لأنو عليها علامة.</div>
+  <p class="prose"><b>مثال:</b> ليكن لدينا الرتل <span class="mono">Queue | 0.4 |</span> يوجد فيه زبون واحد. وصل زبون جديد زمن وصوله يساوي 1.6 فيجب إضافته للرتل ولكن قبل إضافته للرتل يجب تخزين زمن وصوله في مصفوفة transfer أي: <span class="mono">transfer[1] = 1.6</span> (والـ 1 هنا تدل على زمن الوصول)، ثم نضيف الزبون الجديد على هذا الرتل من خلال التعليمة: <span class="mono">list_file(LAST, 1)</span>.</p>
+  <p class="prose"><b>مثال:</b> لو ذكرت نوع الزبون أي يوجد أولويات في عملية التخديم عندها يصبح الجدول السابق بالشكل:</p>
+  <div class="tw"><table><thead><tr><th>list</th><th>atr 1</th><th>atr 2</th></tr></thead><tbody><tr><td>Queue 1</td><td>Arrival time</td><td data-answer>نوع الزبون</td></tr><tr><td>Server 2</td><td>−</td><td>−</td></tr><tr><td>Event list 25</td><td>Event time</td><td>Event type</td></tr></tbody></table></div>
+  <p class="prose">نفس الزبون الذي زمن وصوله 1.6 ومغادرته 2 لكن الشرط أن يتخدم هذا الزبون (الزبون الثاني في الرتل) لذلك نكتب التعليمات:</p>
+  <pre class="code c">transfer[1] = 1.6;
+transfer[2] = 2;
+list_rank[1] = 2;
+list_file(INCREASING, 1);</pre>
+  <p class="prose">لكن عندما نستخدم التعليمة increasing يجب أن يتم تحديد أن عملية التهيئة عند أي أتريبيوت صايرة لذلك نكتب التعليمة (<span class="mono">list_rank</span>).</p>
+  <div class="co note"><span class="t">ملاحظة</span>نحتاج إلى متغير sampst واحد فقط لقياس متوسط الانتظار في الرتل لأنها بيانات متقطعة، أما timest لا نحتاج إلى أي متغيرات لأنه يمكننا الحصول على إحصائيات طول الرتل ومشغولية المخدم مباشرة من filest أو out_filest كما وضحنا سابقاً.</div>
+</section>
+
+<section id="code" title="كود M/M/1 بمكتبة simlib" group="المسألة">
+<pre class="code c">/* External definitions for single-server queueing system using simlib. */
+#include "simlib.h"              /* Required for use of simlib.c. */
+#define EVENT_ARRIVAL         1  /* Event type for arrival. */
+#define EVENT_DEPARTURE       2  /* Event type for departure. */
+#define LIST_QUEUE            1  /* List number for queue. */
+#define LIST_SERVER           2  /* List number for server. */
+#define SAMPST_DELAYS         1  /* sampst variable for delays in queue. */
+#define STREAM_INTERARRIVAL   1  /* Random-number stream for interarrivals. */
+#define STREAM_SERVICE        2  /* Random-number stream for service times. */
+/* Declare non-simlib global variables. */
+int   num_custs_delayed, num_delays_required;
+float mean_interarrival, mean_service;
+FILE  *infile, *outfile;
+/* Declare non-simlib functions. */
+void init_model(void);
+void arrive(void);
+void depart(void);
+void report(void);
+
+main()  /* Main function. */
+{
+    infile  = fopen("mm1smlb.in",  "r");
+    outfile = fopen("mm1smlb.out", "w");
+    fscanf(infile, "%f %f %d", &mean_interarrival, &mean_service, &num_delays_required);
+    fprintf(outfile, "Single-server queueing system using simlib\n\n");
+    ...
+    /* Initialize simlib */
+    init_simlib();
+    /* Set maxatr = max(maximum number of attributes per record, 4) */
+    maxatr = 4;  /* NEVER SET maxatr TO BE SMALLER THAN 4. */
+    /* Initialize the model. */
+    init_model();
+    /* Run the simulation while more delays are still needed. */
+    while (num_custs_delayed &lt; num_delays_required) {
+        timing();
+        switch (next_event_type) {
+            case EVENT_ARRIVAL:
+                arrive();
+                break;
+            case EVENT_DEPARTURE:
+                depart();
+                break;
+        }
+    }
+    report();
+    fclose(infile);
+    fclose(outfile);
+    return 0;
+}
+
+void init_model(void)  /* Initialization function. */
+{
+    num_custs_delayed = 0;
+    event_schedule(sim_time + expon(mean_interarrival, STREAM_INTERARRIVAL),
+                   EVENT_ARRIVAL);
+}
+
+void arrive(void)  /* Arrival event function. */
+{
+    /* Schedule next arrival. */
+    event_schedule(sim_time + expon(mean_interarrival, STREAM_INTERARRIVAL),
+                   EVENT_ARRIVAL);
+    /* Check to see whether server is busy (i.e., list SERVER contains a record). */
+    if (list_size[LIST_SERVER] == 1) {
+        /* Server is busy, so store time of arrival of arriving customer at end
+           of list LIST_QUEUE. */
+        transfer[1] = sim_time;
+        list_file(LAST, LIST_QUEUE);
+    }
+    else {
+        /* Server is idle, so start service on arriving customer, who has a
+           delay of zero.  (The following statement IS necessary here.) */
+        sampst(0.0, SAMPST_DELAYS);
+        /* Increment the number of customers delayed. */
+        num_custs_delayed++;
+        /* Make server busy by filing a dummy record in list LIST_SERVER. */
+        list_file(FIRST, LIST_SERVER);
+        /* Schedule a departure (service completion). */
+        event_schedule(sim_time + expon(mean_service, STREAM_SERVICE), EVENT_DEPARTURE);
+    }
+}
+
+void depart(void)  /* Departure event function. */
+{
+    /* Check to see whether queue is empty. */
+    if (list_size[LIST_QUEUE] == 0)
+        /* The queue is empty, so make the server idle and leave the departure
+           (service completion) event out of the event list. */
+        list_remove(FIRST, LIST_SERVER);
+    else {
+        /* The queue is nonempty, so remove the first customer from the queue,
+           register delay, increment the number of customers delayed, and
+           schedule departure. */
+        list_remove(FIRST, LIST_QUEUE);
+        sampst(sim_time - transfer[1], SAMPST_DELAYS);
+        num_custs_delayed++;
+        event_schedule(sim_time + expon(mean_service, STREAM_SERVICE), EVENT_DEPARTURE);
+    }
+}
+
+void report(void)  /* Report generator function. */
+{
+    fprintf(outfile, "\nDelays in queue, in minutes:\n");
+    out_sampst(outfile, SAMPST_DELAYS, SAMPST_DELAYS);
+    fprintf(outfile, "\nQueue length (1) and server utilization (2):\n");
+    out_filest(outfile, LIST_QUEUE, LIST_SERVER);
+    fprintf(outfile, "\nTime simulation ended:%12.3f minutes\n", sim_time);
+}</pre>
+  <div class="co exam"><span class="t">سؤال وارد: <span class="mono">sampst(0.0, SAMPST_DELAYS);</span> يمكن حذفه؟!</span>لا، مع مكتبة simlib التابع sampst يملك عداداً داخلياً يحسب عدد مرات استدعائه ثم يقسم المجموع على هذا العدد لحساب المتوسط لذا فإن حذف هذا السطر سيؤدي إلى عدم احتساب الزبائن ذوي التأخير الصفري (عدم الانتظار) ضمن عدد المرات مما يجعل المتوسط خاطئاً. (انتهى الجواب أما في حال الكود كان ليس مكتبة simlib فيمكن حذفه لأن مراكمة التأخيرات تتم يدوياً من خلال زيادة عدد الزبائن).</div>
+  <div class="tw"><table><thead><tr><th>mm1.c (عملي 3)</th><th>simlib</th></tr></thead><tbody>
+   <tr><td class="mono">server_status == BUSY</td><td class="mono" data-answer>list_size[LIST_SERVER] == 1</td></tr>
+   <tr><td class="mono">num_in_q == 0</td><td class="mono" data-answer>list_size[LIST_QUEUE] == 0</td></tr>
+   <tr><td class="mono">time_arrival[num_in_q] = sim_time</td><td class="mono" data-answer>transfer[1] = sim_time; list_file(LAST, LIST_QUEUE);</td></tr>
+   <tr><td class="mono">server_status = BUSY</td><td class="mono" data-answer>list_file(FIRST, LIST_SERVER);</td></tr>
+   <tr><td class="mono">time_next_event[2] = sim_time + expon(...)</td><td class="mono" data-answer>event_schedule(sim_time + expon(mean_service, STREAM_SERVICE), EVENT_DEPARTURE);</td></tr>
+   <tr><td class="mono">total_of_delays += delay</td><td class="mono" data-answer>sampst(sim_time - transfer[1], SAMPST_DELAYS);</td></tr>
+   <tr><td>update_time_avg_stats، area_num_in_q</td><td data-answer>غير موجودة: filest يحسبها من اللوائح مباشرة</td></tr>
+   <tr><td class="mono">time_next_event[2] = 1.0e+30</td><td data-answer>لا شيء: timing أزال الحدث من اللائحة 25 قبل الوصول هنا</td></tr></tbody></table></div>
+  <div id="blSim"></div>
+</section>
+
+<section id="seed" title="مولدات الأعداد العشوائية والـ stream" group="المسألة">
+  <div class="co note"><span class="t">ملاحظة: مولدات الأعداد العشوائية</span><ul><li>كل مولد أعداد عشوائية له خوارزمية.</li><li>القيمة الابتدائية له تسمى (بذرة) <span class="en">stream\seed</span>.</li></ul></div>
+  <p class="prose">مثال: لتوليد سلسلة بذرتها 1: <span class="mono">0.5 → 0.7 → 0.015 → 0.71</span>. لتوليد سلسلة بذرتها 2: <span class="mono">0.1 → 0.3 → 0.4</span>. أي كل ما انطلقت من البذرة 1 رح تعطي نفس السلسلة كل مرة وكذلك الأمر بالنسبة للبذرة 2.</p>
+  <p class="prose">وحتى أحصل على سلسلة أعداد عشوائية يجب إعطاؤه seed متغيرة لذلك <span class="mono">Lcgrand(1)</span> هي البذرة التي سينطلق منها التابع. التابع <span class="mono">random_int()</span> هو تابع يقابل دولاب الحظ.</p>
+  <div class="co exam"><span class="t">الأسئلة بالفحص (من الملف)</span><ul><li>توابع المكتبة تأتي صح أو خطأ مع تصحيح الخطأ والعلامة تأتي على تصحيح الخطأ.</li><li>يمكن أن تأتي كلها خاطئة فتطلب تصحيح الخطأ.</li><li>تحديد اللوائح مع الأتريبيوت الخاصة بها.</li></ul></div>
+  <div class="co memo"><span class="t">لماذا STREAM_INTERARRIVAL ≠ STREAM_SERVICE؟</span>كل نوع أزمنة يأخذ سلسلة أعداد مستقلة بذرة مختلفة (1 للوصول، 2 للخدمة).</div>
+</section>
+
+<section id="ts" title="نموذج الحاسوب المشترك بالوقت" group="Time-shared">
+  <p class="prose">نظام حاسب مؤلف من وحدة معالجة مركزية CPU لها رتل وحيد يعمل حسب مبدأ الـ FIFO، هذا الـ CPU موصول مع أكثر من طرفية (ماوس، كيبورد...) كل طرفية يُسمح لها بطلب job، أزمنة التفكير للطرفيات تخضع لتوزع احتمالي أسي أما أزمنة الخدمة تخضع لتوزع احتمالي متوسط.</p>
+  <p class="prose">يقوم الـ CPU بتقسيم زمن المعالجة على كل process أي يقوم بتخصيص زمن ثابت لخدمة كل process (<b>Round-Robin</b>):</p>
+  <svg class="tl" viewBox="0 0 640 170" role="img" aria-label="الطرفيات ترسل إلى رتل Round-Robin ثم CPU، المنتهي يعود للطرفية وغير المنتهي يعود للرتل">
+   <rect x="20" y="20" width="60" height="34" rx="6" class="br"/><text x="50" y="42" class="tk">T1</text><rect x="20" y="66" width="60" height="34" rx="6" class="br"/><text x="50" y="88" class="tk">T2</text><rect x="20" y="120" width="60" height="34" rx="6" class="br"/><text x="50" y="142" class="tk">Tn</text>
+   <path d="M80 37H200V80M80 83H200M80 137H200V90" class="ax" fill="none"/>
+   <rect x="210" y="66" width="190" height="34" rx="4" class="br"/><text x="305" y="120" class="lb">Round − Robin</text>
+   <path d="M400 83H470" class="ax"/><rect x="480" y="66" width="90" height="34" rx="6" class="br"/><text x="525" y="88" class="tk">CPU</text>
+   <path d="M570 83H610V12H50V20" class="ax" fill="none"/><text x="350" y="10" class="lb">إذا انتهى يعود للطرفية ويسمح له بطلب job جديد</text>
+   <path d="M610 83V162H305V100" class="ax" fill="none"/><text x="460" y="158" class="lb">إذا لم ينتهِ يعود للرتل من جديد</text></svg>
+  <div class="co note"><span class="t">ملاحظتان</span>Transfer هو ريكورد Buffer أي حدث يتم إضافته أو حذفه تتم إضافة قيمه إلى الـ Transfer. لا يُسمح لأي طرفية طلب job جديد إذا لم ينتهِ تخديم الـ job الذي طلبته سابقاً.</div>
+  <p class="prose">الـ CPU: يقوم بمهمته من خلال منح كل job زمن معالجة (قدره ثانية واحدة مثلاً)، في حال تم تخديمه (finished) يتم إعادته إلى الطرفيات ليقوم بطلب job جديد، وفي حال لم ينتهِ تخديمه يعود لنهاية الرتل ليستكمل تخديمه. تتكرر العملية حتى يتم تخديم الـ job.</p>
+  <div class="tw"><table><thead><tr><th>الحالة</th><th>Run Time (زمن التخديم)</th></tr></thead><tbody><tr><td class="mono">s ≥ q</td><td class="mono" data-answer>Run Time = q + τ</td></tr><tr><td class="mono">s &lt; q</td><td class="mono" data-answer>Run Time = s + τ</td></tr></tbody></table></div>
+  <ul class="prose"><li><b>q (quantum)</b>: زمن ثابت، يخصصه الـ CPU لمعالجة الـ Process أو الـ Job الواحدة.</li><li><b>s</b>: الزمن الذي يحتاجه الـ job ليتم تخديمه (يتغير من Job لآخر).</li><li><b>τ (تاو)</b>: زمن التبديل، هو الوقت الذي يحتاجه الـ CPU ليقوم بعملية التبديل على الـ Job الموجودة لديه (إما يقوم بإعادة إرسالها إلى الرتل أو إلى الطرفيات)، وجلب Job جديدة من الرتل ليخدمها، يُقدر بـ: 0.015 ثانية.</li></ul>
+  <div class="co note"><span class="t">ملاحظة</span>أي CPU تخدم Job بزمن قدره (q + τ) ثم يعود للرتل، سينقص زمن تخديمه s بمقدار q (قد يتم تخديم الـ Job أكثر من مرة).</div>
+  <p class="prose"><b>زمن الاستجابة R<sub>i</sub>:</b> الفارق الزمني بين اللحظة التي أرسلت فيها الطرفية الـ Job للـ CPU واللحظة الزمنية التي تم تنفيذ هذه الـ Job بشكل كامل، أي زمن استجابة الـ CPU للـ Process. <b>مثال:</b> الفارق الزمني ما بين الضغط على زر بـ لوحة المفاتيح وزمن ظهوره على الشاشة كل ما كانت قيمته أقل كانت الـ CPU أفضل.</p>
+  <h3>جرّب Round-robin</h3>
+  <p class="small">ثلاثة Jobs بأزمنة من تأليفنا، q = 0.1 و τ = 0.015 كما في المسألة. غيّر القيم وشوف.</p>
+  <div id="rr"></div>
+</section>
+
+<section id="tsprob" title="المسألة: اللوائح والأحداث" group="Time-shared">
+  <p class="prose"><b>مسألة:</b> نموذج الحاسوب المشترك بالوقت (Time-shared computer model): تمتلك شركة نظام حاسوب يتكوّن من وحدة معالجة مركزية واحدة (CPU) و n طرفية (Terminals). يفكّر مشغّل كل طرفية لزمن عشوائي يتبع التوزيع الأسي بمتوسط 25 ثانية، ثم يرسل إلى الـ CPU مهمة (Job) لها زمن خدمة يتبع التوزيع الأسي بمتوسط 0.8 ثانية. تنضم المهام الواصلة إلى رتل وحيد أمام الـ CPU، لكنها تُخدم وفق مبدأ الدور الدائري (Round-robin) بدلاً من الـ FIFO. آلية عمل الـ CPU: يخصص الـ CPU لكل مهمة حصة خدمة عظمى (Quantum) طولها <span class="mono">q = 0.1</span> ثانية، بالإضافة إلى زمن تبديل ثابت (Swap time) قدره <span class="mono">τ = 0.015</span> ثانية.</p>
+  <p class="prose">المطلوب: لكل من الحالات <span class="mono">n = 10, 20, ..., 80</span> (8 حالات)، المطلوب استخدام مكتبة simlib لمحاكاة النظام حتى إكمال 1000 مهمة (على فرض أن جميع الطرفيات في حالة تفكير عند الزمن 0)، وتقدير: 1. متوسط زمن الاستجابة المتوقع للمهام. 2. المتوسط الزمني المتوقع لعدد المهام المنتظرة في الرتل. 3. متوسط مشغولية الـ CPU المتوقع. هدف الشركة: معرفة أكبر عدد ممكن من الطرفيات يمكن ربطها بالنظام مع بقاء متوسط زمن الاستجابة لا يتجاوز 30 ثانية.</p>
+  <p class="prose"><b>سؤال:</b> ماهي اللوائح والـ Attribute التي نحتاجها؟</p>
+  <div class="tw"><table><thead><tr><th>list</th><th>Attribute1</th><th>Attribute2</th></tr></thead><tbody><tr><td>Queue 1</td><td data-answer>زمن الوصول</td><td data-answer>زمن التخديم</td></tr><tr><td>CPU 2</td><td data-answer>زمن الوصول</td><td data-answer>زمن التخديم</td></tr><tr><td>Events 25</td><td data-answer>Event time</td><td data-answer>Event type</td></tr></tbody></table></div>
+  <p class="prose">يجب أن نبقى محتفظين بزمن الوصول وزمن الخدمة المتبقي داخل CPU (لمعرفة زمنهما وقت التخديم).</p>
+  <h3>ماهي الأحداث لهذه المسألة؟</h3>
+  <p class="prose">الأحداث الموجودة: وصول، خدمة، مغادرة (لكن هل هي شاملة؟). حدث المغادرة وحدث المعالجة كلاهما حدث واحد هو انتهاء دورة معالجة جزئية.</p>
+  <div class="co exam"><span class="t">ملاحظة هامة</span>عند تحديد الأحداث: إذا وجدنا أن أكثر من حدث مرتبطين ببعض نضع الحدث الأشمل فيهم (إيجاد الأحداث الأشمل و تحديدها عليه علامات). مثلاً: حدث الخدمة والمغادرة نفس المعنى لأنهم حدثين مرتبطين بحدثان سوية، أي عندما ينتهي زمن الخدمة يُغادر ⇐ نشملهم في حدث واحد.</div>
+  <ol class="prose"><li data-answer>وصول.</li><li data-answer>انتهاء مرحلة معالجة جزئية (تحديد إذا كان الـ Job هو finished أم لا).</li><li data-answer>انتهاء المحاكاة (يكون بعد حساب الـ Response time لكل Job موجود لدي).</li></ol>
+  <div class="co note"><span class="t">ملاحظة</span>حساب زمن الاستجابة يكون بمراكم متقطع وليس مستمر لأننا نريد معرفة الـ Response time لكل Job على حدى (قيمة R<sub>i</sub> لكل job: 1، 2، 3، 4...).</div>
+</section>
+
+<section id="tscode" title="كود الحاسوب المشترك" group="Time-shared">
+<pre class="code c">/* External definitions for time-shared computer model. */
+#include "simlib.h"                 /* Required for use of simlib.c. */
+#define EVENT_ARRIVAL          1    /* Event type for arrival of job to CPU. */
+#define EVENT_END_CPU_RUN      2    /* Event type for end of a CPU run. */
+#define EVENT_END_SIMULATION   3    /* Event type for end of the simulation. */
+#define LIST_QUEUE             1    /* List number for CPU queue. */
+#define LIST_CPU               2    /* List number for CPU. */
+#define SAMPST_RESPONSE_TIMES  1    /* sampst variable for response times. */
+#define STREAM_THINK           1    /* Random-number stream for think times. */
+#define STREAM_SERVICE         2    /* Random-number stream for service times. */
+/* Declare non-simlib global variables. */
+int   min_terms, max_terms, incr_terms, num_terms, num_responses,
+      num_responses_required, term;
+float mean_think, mean_service, quantum, swap;
+FILE  *infile, *outfile;
+/* Declare non-simlib functions. */
+void arrive(void);
+void start_CPU_run(void);
+void end_CPU_run(void);
+void report(void);
+
+main()  /* Main function. */
+{
+    infile  = fopen("tscomp.in",  "r");
+    outfile = fopen("tscomp.out", "w");
+    fscanf(infile, "%d %d %d %d %f %f %f %f",
+           &min_terms, &max_terms, &incr_terms, &num_responses_required,
+           &mean_think, &mean_service, &quantum, &swap);
+    fprintf(outfile, "Time-shared computer model\n\n");
+    fprintf(outfile, "Number of terminals%9d to%4d by %4d\n\n", min_terms, max_terms, incr_terms);
+    fprintf(outfile, "Mean think time  %11.3f seconds\n\n", mean_think);
+    ...
+    /* Run the simulation varying the number of terminals. */
+    for (num_terms = min_terms; num_terms &lt;= max_terms; num_terms += incr_terms) {
+        /* Initialize simlib */
+        init_simlib();
+        /* Set maxatr = max(maximum number of attributes per record, 4) */
+        maxatr = 4;  /* NEVER SET maxatr TO BE SMALLER THAN 4. */
+        /* Initialize the non-simlib statistical counter. */
+        num_responses = 0;
+        /* Schedule the first arrival to the CPU from each terminal. */
+        for (term = 1; term &lt;= num_terms; ++term)
+            event_schedule(expon(mean_think, STREAM_THINK), EVENT_ARRIVAL);
+        /* Run the simulation until it terminates after an end-simulation event
+           (type EVENT_END_SIMULATION) occurs. */
+        do {
+            timing();
+            switch (next_event_type) {
+                case EVENT_ARRIVAL:
+                    arrive();
+                    break;
+                case EVENT_END_CPU_RUN:
+                    end_CPU_run();
+                    break;
+                case EVENT_END_SIMULATION:
+                    report();
+                    break;
+            }
+        /* If the event just executed was not the end-simulation event (type
+           EVENT_END_SIMULATION), continue simulating.  Otherwise, end the simulation. */
+        } while (next_event_type != EVENT_END_SIMULATION);
+    }
+    fclose(infile);
+    fclose(outfile);
+    return 0;
+}
+
+void arrive(void)  /* Event function for arrival of job at CPU after think time. */
+{
+    /* Place the arriving job at the end of the CPU queue.
+       Note that the following attributes are stored for each job record:
+            1. Time of arrival to the computer.
+            2. The (remaining) CPU service time required (here equal to the
+               total service time since the job is just arriving). */
+    transfer[1] = sim_time;
+    transfer[2] = expon(mean_service, STREAM_SERVICE);
+    list_file(LAST, LIST_QUEUE);
+    /* If the CPU is idle, start a CPU run. */
+    if (list_size[LIST_CPU] == 0)
+        start_CPU_run();
+}
+
+void start_CPU_run(void)  /* Non-event function to start a CPU run of a job. */
+{
+    float run_time;
+    /* Remove the first job from the queue. */
+    list_remove(FIRST, LIST_QUEUE);
+    /* Determine the CPU time for this pass, including the swap time. */
+    if (quantum &lt; transfer[2])
+        run_time = quantum + swap;
+    else
+        run_time = transfer[2] + swap;
+    /* Decrement remaining CPU time by a full quantum.  (If less than a full
+       quantum is needed, this attribute becomes negative.  This indicates that
+       the job, after exiting the CPU for the current pass, will be done and is
+       to be sent back to its terminal.) */
+    transfer[2] -= quantum;
+    /* Place the job into the CPU. */
+    list_file(FIRST, LIST_CPU);
+    /* Schedule the end of the CPU run. */
+    event_schedule(sim_time + run_time, EVENT_END_CPU_RUN);
+}
+
+void end_CPU_run(void)  /* Event function to end a CPU run of a job. */
+{
+    /* Remove the job from the CPU. */
+    list_remove(FIRST, LIST_CPU);
+    /* Check to see whether this job requires more CPU time. */
+    if (transfer[2] > 0.0) {
+        /* This job requires more CPU time, so place it at the end of the queue
+           and start the first job in the queue. */
+        list_file(LAST, LIST_QUEUE);
+        start_CPU_run();
+    }
+    else {
+        /* This job is finished, so collect response-time statistics and send it
+           back to its terminal, i.e., schedule another arrival from the same terminal. */
+        sampst(sim_time - transfer[1], SAMPST_RESPONSE_TIMES);
+        event_schedule(sim_time + expon(mean_think, STREAM_THINK), EVENT_ARRIVAL);
+        /* Increment the number of completed jobs. */
+        ++num_responses;
+        /* Check to see whether enough jobs are done. */
+        if (num_responses >= num_responses_required)
+            /* Enough jobs are done, so schedule the end of the simulation
+               immediately (forcing it to the head of the event list). */
+            event_schedule(sim_time, EVENT_END_SIMULATION);
+        else
+            /* Not enough jobs are done; if the queue is not empty, start another job. */
+            if (list_size[LIST_QUEUE] > 0)
+                start_CPU_run();
+    }
+}
+
+void report(void)  /* Report generator function. */
+{
+    /* Get and write out estimates of desired measures of performance. */
+    fprintf(outfile, "\n\n%5d%16.3f%16.3f%16.3f", num_terms,
+            sampst(0.0, -SAMPST_RESPONSE_TIMES), filest(LIST_QUEUE),
+            filest(LIST_CPU));
+}</pre>
+  <div class="tw"><table><thead><tr><th>السطر</th><th>شرحه من الملف</th></tr></thead><tbody>
+   <tr><td class="mono">min_terms = 10, max_terms = 80, incr_terms = 10</td><td>أقل عدد، أكبر عدد، مقدار الزيادة. num_terms: العدد الحالي. num_responses: عدد الـ job الذين تم خدمتهم. num_responses_required: عدد الـ job المطلوب خدمتهم. term: index</td></tr>
+   <tr><td class="mono">mean_think، quantum، swap</td><td>متوسط أزمنة ما بين الوصول. quantum يساوي 0.1. swap = 0.015 s زمن التبديل</td></tr>
+   <tr><td class="mono">fscanf(...)</td><td>سوف نقرأ على ملف الدخل: <span class="mono">num_responses_required = 1000, inc_terms = 10, max_terms = 80, min_terms = 10</span></td></tr>
+   <tr><td class="mono">for (num_terms ...)</td><td>عملية الطباعة سوف تتكرر 8 مرات ابتداء من 10 ⇐ 80 علما أن مقدار الزيادة 10. في كل مرحلة معالجة سوف يتم تخديم 1000 job: 10 terms ⇐ تخدم 1000 job، 20 terms ⇐ تخدم 1000 job</td></tr>
+   <tr><td class="mono">init_simlib()</td><td>تابع initialize لأنه في كل عملية محاكاة سوف نستدعي تابع الـ initialize</td></tr>
+   <tr><td class="mono">num_responses = 0</td><td>لأنه في البداية لم يتم تخديم أي job وفي كل مرحلة سوف نخدم 1000 job لذلك في كل مرحلة معالجة نصفر عدد الـ job الذين تم خدمتهم</td></tr>
+   <tr><td class="mono">for (term = 1 ...) event_schedule</td><td>نمر على كل terms الموجودين للقيام بعملية الجدولة templing</td></tr>
+   <tr><td class="mono">transfer[1] = sim_time; transfer[2] = expon(...)</td><td>وضع زمن الوصول بالحجرة الأولى من مصفوفة transfer، ووضع زمن التخديم بالحجرة الثانية. ثم الإضافة على لائحة Queue. إذا server Idle شغل الـ CPU</td></tr>
+   <tr><td class="mono">list_file(LAST, LIST_QUEUE) في end_CPU_run</td><td>منرجع نضيفها من البداية على النهاية أي وضع الـ job في نهاية الرتل</td></tr>
+   <tr><td class="mono">sampst(sim_time - transfer[1], ...)</td><td>حساب responce_time وهو الفرق بين اللحظة الحالية و transfer[1] لذلك استدعينا المراكم sampt ونتيجة الفرق يقوم بمراكمتها على متحول responce_term</td></tr>
+   <tr><td class="mono">event_schedule(sim_time, EVENT_END_SIMULATION)</td><td>شرط لفحص إذا كان عدد الـ jobs الذين تم خدمتهم أكبر أو يساوي عدد الـ jobs المطلوب خدمتهم، ثم إضافة حدث نهاية المحاكاة</td></tr>
+   <tr><td class="mono">filest(LIST_QUEUE)، filest(LIST_CPU)، sampst(0.0, -SAMPST_RESPONSE_TIMES)</td><td>طباعة لائحة QUEUE، طباعة لائحة CPU، sampst بترجع المتوسط</td></tr></tbody></table></div>
+  <div class="co warn"><span class="t">start_CPU_run ليس حدثاً</span>هو تابع عادي (Non-event function) يُستدعى من arrive ومن end_CPU_run. لذلك عدد الأحداث 3 فقط.</div>
+  <div id="blTs"></div>
+</section>
+
+<section id="fixes" title="أخطاء الملف الداعم" group="المراجعة">
+  <p class="prose">الملف نفسه يكتب الأسماء الصحيحة في صفحة وغلطاً في صفحة أخرى. اكتب الأسماء الصحيحة بالامتحان، خاصة أن «العلامة تأتي على تصحيح الخطأ».</p>
+  <div class="fix"><h4>1. <span class="mono">saampst</span> و <span class="mono">times</span> و <span class="mono">out_times(unit, lowvar, bigvar)</span> (صفحة 04)</h4><div class="bd"><p><span class="lb2">الإثبات:</span> نفس الصفحة وصفحة 03 وكل الكود تكتب <span class="mono">sampst</span> و <span class="mono">timest</span> و <span class="mono">out_timest(unit, lowvar, highvar)</span>.</p><p><span class="lb2">الصحيح:</span> <span class="mono">sampst(value, variable)</span>، <span class="mono">timest(value, variable)</span>، <span class="mono">out_timest(unit, lowvar, highvar)</span>.</p></div></div>
+  <div class="fix"><h4>2. «يطبعان أربع قيم» لـ out_timest و out_sampst (صفحة 04)</h4><div class="bd"><p><span class="lb2">بالملف:</span> «أربع قيم لكل متغير (المتوسط، العدد الأكبر، القيمة الأصغر)» ثم صفحة 05 تعدد أربعاً: المتوسط، العدد، الأكبر، الأصغر.</p><p><span class="lb2">الإثبات:</span> الجملة نفسها تعدد ثلاثاً. في مكتبة simlib (Law and Kelton): sampst يملأ <span class="mono">transfer[1..4]</span> = المتوسط، عدد القيم، الأكبر، الأصغر. أما timest فيملأ <span class="mono">transfer[1..3]</span> = المتوسط الزمني، الأكبر، الأصغر، لأن البيانات المستمرة ليس لها «عدد قيم».</p><p><span class="lb2">الصحيح:</span> sampst / out_sampst: أربع قيم. timest / out_timest: ثلاث قيم.</p></div></div>
+  <div class="fix"><h4>3. <span class="mono">list file(Increasing, 1)</span> و <span class="mono">list_file(INCREMENT, 25)</span> (صفحتا 02 و 06)</h4><div class="bd"><p><span class="lb2">الإثبات:</span> الثابت المعرّف في simlib اسمه <span class="mono">INCREASING</span> (رقم 3)، كما في جدول الخيارات بنفس الملف. C حساسة لحالة الأحرف، و <span class="mono">list file</span> بلا شرطة ليس اسم تابع.</p><p><span class="lb2">الصحيح:</span> <span class="mono">list_file(INCREASING, 1);</span> و <span class="mono">list_file(INCREASING, 25);</span></p></div></div>
+  <div class="fix"><h4>4. <span class="mono">num_terms ⇐ max_terms</span> (صفحة 17)</h4><div class="bd"><p><span class="lb2">الإثبات:</span> ⇐ ليس عاملاً في C. شرح نفس السطر: «من 10 إلى 80»، أي حتى 80 ضمناً.</p><p><span class="lb2">الصحيح:</span> <span class="mono">for (num_terms = min_terms; num_terms &lt;= max_terms; num_terms += incr_terms)</span></p></div></div>
+</section>
+
+<script data>
+const DATA={
+why:[
+ ['ما وظيفة مصفوفة transfer؟','مصفوفة float مساعدة (buffer): نضع فيها القيم ثم نستدعي list_file لنسخها كسجل في اللائحة. وعند list_remove تُنسخ خصائص السجل المحذوف إليها لنقرأها. نحتاجها لأنه لا يمكن الإضافة أو الحذف المباشر على اللوائح.'],
+ ['علّل: لا يمكن حذف sampst(0.0, SAMPST_DELAYS) في كود simlib.','لأن sampst يملك عداداً داخلياً يحسب عدد مرات استدعائه ثم يقسم المجموع عليه. حذفه يعني أن الزبائن ذوي التأخير الصفري لا يدخلون بالعدد فيصبح المتوسط خاطئاً. في الكود العادي (mm1.c) يمكن حذفه لأننا نقسم على num_custs_delayed.'],
+ ['ما الفرق بين timest و sampst؟','timest يراكم البيانات المستمرة (مثل طول الرتل ومشغولية المخدم عبر الزمن). sampst يراكم البيانات المتقطعة (قيمة لكل زبون مثل الانتظار أو زمن الاستجابة).'],
+ ['حدد اللوائح والـ attributes لمثال M/M/1.','Queue 1: Arrival time. Server 2: لا شيء. Event list 25: Event time و Event type.'],
+ ['اكتب قانون Run Time في الحاسوب المشترك.','إذا s ≥ q: Run Time = q + τ. إذا s < q: Run Time = s + τ. حيث q الـ quantum و τ زمن التبديل 0.015.'],
+ ['ما هي أحداث نموذج الحاسوب المشترك؟ ولماذا ليس الخدمة والمغادرة حدثين؟','وصول، انتهاء مرحلة معالجة جزئية، انتهاء المحاكاة. الخدمة والمغادرة مرتبطان: عندما تنتهي الخدمة يغادر، فنشملهما بالحدث الأشمل «انتهاء دورة المعالجة».'],
+ ['علّل: زمن الاستجابة يُحسب بمراكم متقطع.','لأننا نريد Response time لكل Job على حدى (قيمة Rᵢ لكل job).'],
+ ['ما الفرق بين list_size و list_rank؟','list_size[list]: عدد السجلات في اللائحة. list_rank[list]: رقم الخاصية التي نرتب على أساسها عند INCREASING أو DECREASING.']],
+quiz:[
+ ['lists','عدد لوائح simlib:',['25','10','4','2'],0,'من 1 حتى 25.'],
+ ['lists','اللائحة 25 مخصصة لـ:',['event list','الرتل','المخدم','transfer'],0,'مرتبة تصاعدياً حسب الزمن.'],
+ ['lists','العدد الأعظمي للخصائص في السجل:',['10','25','4','غير محدود'],0,'وكلها float.'],
+ ['transfer','لماذا نحتاج transfer؟',['لأنه لا يمكن الإضافة أو الحذف المباشر على اللوائح','لأنها تحسب المتوسط','لأنها تولد الأرقام','لأنها ساعة المحاكاة'],0,'buffer مؤقت.'],
+ ['transfer','لإضافة زبون وصل 1.6 لآخر الرتل:',['transfer[1] = 1.6; list_file(LAST, 1);','list_file(1.6, LAST);','list_remove(LAST, 1);','transfer[1] = 1; list_file(FIRST, 1.6);'],0,'القيمة في transfer ثم list_file.'],
+ ['file','option = 1 في list_file يعني:',['FIRST: الإضافة في بداية اللائحة','LAST','INCREASING','DECREASING'],0,'1 FIRST، 2 LAST، 3 INCREASING، 4 DECREASING.'],
+ ['file','قبل list_file(INCREASING, list) يجب:',['ضبط list_rank[list]','استدعاء filest','ضبط list_size','حذف أول سجل'],0,'على أي خاصية نرتب.'],
+ ['file','list_remove(FIRST, list):',['يحذف أول سجل وينسخ خصائصه إلى transfer','يضيف سجلاً','يحذف آخر سجل','يرتب اللائحة'],0,'لنتمكن من قراءتها.'],
+ ['file','عند تساوي القيم مع INCREASING:',['قاعدة FIFO','LIFO','عشوائي','خطأ'],0,'كما في رسمة الملف.'],
+ ['aux','list_size[2] == 1 في مثال M/M/1 يعني:',['المخدم busy','الرتل فيه زبون','المخدم فارغ','اللائحة 2 فارغة'],0,'سجل وهمي في LIST_SERVER.'],
+ ['aux','list_rank[25] = 1 يعني:',['ترتيب لائحة الأحداث حسب الخاصية الأولى (الزمن)','حجم اللائحة 1','حدث واحد','الخاصية 25'],0,'يضبطه init_simlib.'],
+ ['svars','أقل قيمة لـ maxatr:',['4','1','10','0'],0,'NEVER SET maxatr TO BE SMALLER THAN 4.'],
+ ['svars','sim_time في simlib من النوع:',['float','int','double','char'],0,'ساعة المحاكاة.'],
+ ['funcs','event_schedule(time_of_event, type_of_event):',['يجدول حدثاً جديداً داخل لائحة الأحداث مع الحفاظ على ترتيبها تصاعدياً','يحذف حدثاً','يطبع الأحداث','يرتب الرتل'],0,'event_cancel للحذف.'],
+ ['funcs','event_cancel(event_type):',['يحذف أول حدث في لائحة الأحداث من النوع event_type ويضع خصائصه في transfer','يجدول حدثاً','يصفر الساعة','يحذف آخر حدث'],0,'أول حدث يحمل النوع.'],
+ ['funcs','init_simlib يضبط list_rank[Event_list] على:',['EVENT_TIME = 1','2','25','0'],0,'ويصفر الساعة والمراكمات.'],
+ ['funcs','timing() في simlib:',['يسحب أول سجل من لائحة 25 ويحدث sim_time و next_event_type','يرتب لائحة 25','يطبع التقرير','يولد زمن وصول'],0,'لأنها مرتبة مسبقاً.'],
+ ['stats','timest يراكم:',['البيانات المستمرة','البيانات المتقطعة','الأحداث','الأرقام العشوائية'],0,'sampst للمتقطعة.'],
+ ['stats','الانتظار في الرتل نراكمه بـ:',['sampst','timest','filest','list_size'],0,'قيمة لكل زبون.'],
+ ['stats','filest(1) يضع في transfer[1]:',['متوسط عدد الزبائن في الرتل','أكبر طول للرتل','أقل طول','عدد السجلات الآن'],0,'transfer[2] الأكبر و [3] الأصغر.'],
+ ['stats','out_sampst يطبع لكل متغير:',['المتوسط، عدد القيم، الأكبر، الأصغر','المتوسط فقط','الأكبر والأصغر','المجموع'],0,'أربع قيم. timest ثلاث.'],
+ ['attrs','في مثال M/M/1، atr 1 للائحة Queue 1:',['Arrival time','Event type','Service time','لا شيء'],0,'زمن الوصول لحساب الانتظار.'],
+ ['attrs','للأولويات نضيف للرتل:',['atr 2: نوع الزبون، ونرتب بـ list_rank[1] = 2 و INCREASING','لائحة جديدة 26','atr للمخدم','لا شيء'],0,'ترتيب حسب الخاصية 2.'],
+ ['attrs','نحتاج timest في مثال M/M/1 simlib؟',['لا، filest يعطي طول الرتل ومشغولية المخدم','نعم لكل زبون','نعم للانتظار','نعم 3 متغيرات'],0,'sampst واحد للانتظار فقط.'],
+ ['code','في simlib، المخدم مشغول إذا:',['list_size[LIST_SERVER] == 1','server_status == BUSY','list_rank[2] == 1','transfer[1] == 1'],0,'سجل وهمي.'],
+ ['code','حذف sampst(0.0, SAMPST_DELAYS) في simlib:',['يجعل المتوسط خاطئاً','لا يؤثر','يوقف المحاكاة','يزيد الانتظار'],0,'العداد الداخلي لا يحسب الانتظار الصفري.'],
+ ['code','الانتظار في depart بـ simlib:',['sampst(sim_time - transfer[1], SAMPST_DELAYS)','sim_time - time_arrival[1]','timest(delay, 1)','filest(1)'],0,'transfer[1] زمن وصول السجل المحذوف.'],
+ ['seed','البذرة نفسها تعطي:',['نفس السلسلة كل مرة','سلسلة مختلفة كل مرة','صفراً','خطأ'],0,'لذلك نستخدم streams مختلفة.'],
+ ['seed','التابع المقابل لدولاب الحظ:',['random_integer','uniform','expon','lcgrand'],0,'random_int.'],
+ ['ts','s = 0.25 و q = 0.1 و τ = 0.015: Run Time =',['0.115','0.265','0.1','0.25'],0,'s ≥ q ⇐ q + τ.'],
+ ['ts','s = 0.05 و q = 0.1 و τ = 0.015: Run Time =',['0.065','0.115','0.05','0.1'],0,'s < q ⇐ s + τ.'],
+ ['ts','بعد دورة، s الجديد للـ Job:',['s − q','s − (q + τ)','s','q'],0,'transfer[2] -= quantum.'],
+ ['ts','زمن الاستجابة Rᵢ:',['الفرق بين لحظة إرسال الـ Job ولحظة انتهاء تنفيذه كاملاً','زمن دورة واحدة','زمن التفكير','q + τ'],0,'كل ما كان أقل كانت الـ CPU أفضل.'],
+ ['tsprob','attributes الرتل في الحاسوب المشترك:',['زمن الوصول وزمن التخديم','Event time و Event type','نوع الطرفية','لا شيء'],0,'زمن الخدمة المتبقي.'],
+ ['tsprob','عدد الأحداث في الحاسوب المشترك:',['3: وصول، انتهاء دورة معالجة، انتهاء المحاكاة','4: وصول، خدمة، مغادرة، نهاية','2','5'],0,'الخدمة والمغادرة نشملهما بحدث واحد.'],
+ ['tsprob','عدد حالات n في المسألة:',['8 (من 10 إلى 80 بزيادة 10)','80','10','1000'],0,'10، 20، ...، 80.'],
+ ['tscode','start_CPU_run هو:',['تابع عادي وليس حدثاً','حدث رقم 2','حدث نهاية','تابع simlib'],0,'Non-event function.'],
+ ['tscode','لماذا num_responses = 0 داخل حلقة for؟',['لأن كل مرحلة (لكل n) تخدم 1000 job من جديد','لأنه ثابت','لأنه يحسب الطرفيات','بلا سبب'],0,'نصفر لكل حالة.'],
+ ['tscode','حدث نهاية المحاكاة يُجدول عندما:',['num_responses >= num_responses_required','الرتل فارغ','sim_time = 1000','num_terms = 80'],0,'event_schedule(sim_time, EVENT_END_SIMULATION).'],
+ ['tscode','في end_CPU_run، الـ Job يحتاج وقتاً إضافياً إذا:',['transfer[2] > 0.0','transfer[1] > 0','list_size[1] == 0','quantum > swap'],0,'وإلا انتهى ويرجع لطرفيته.'],
+ ['fixes','اسم تابع طباعة المراكمات المستمرة:',['out_timest','out_times','out_saampst','timest_out'],0,'الملف كتبه out_times مرة بالغلط.'],
+ ['fixes','الثابت الصحيح للترتيب التصاعدي:',['INCREASING','Increasing','INCREMENT','INC'],0,'C حساسة لحالة الأحرف.']],
+cards:[
+ ['25 لائحة','كل سجل حتى 10 attributes من نوع float. اللائحة 25 = event list'],
+ ['transfer','buffer مؤقت للإضافة والحذف على اللوائح'],
+ ['list_file options','1 FIRST، 2 LAST، 3 INCREASING، 4 DECREASING'],
+ ['list_remove options','FIRST أو LAST، والخصائص تُنسخ إلى transfer'],
+ ['list_size[list]','عدد السجلات في اللائحة'],['list_rank[list]','رقم الخاصية للترتيب'],
+ ['maxatr','أعظمي 10، أقل قيمة 4'],
+ ['init_simlib()','حجز الذاكرة، تصفير الساعة، list_rank[25] = 1، تصفير مراكمات timest و sampst'],
+ ['event_schedule','يجدول حدثاً بزمنه ونوعه مع الحفاظ على الترتيب التصاعدي'],
+ ['event_cancel(type)','يحذف أول حدث من النوع ويضع خصائصه في transfer'],
+ ['timest / sampst','مستمرة / متقطعة'],
+ ['filest(list)','transfer[1] متوسط، [2] أكبر، [3] أصغر'],
+ ['Run Time','s ≥ q: q + τ. s < q: s + τ'],
+ ['أحداث الحاسوب المشترك','وصول، انتهاء دورة معالجة جزئية، انتهاء المحاكاة'],
+ ['sampst(0.0, -var)','يرجع المتوسط']]};
+</script>
+
+<script widgets>
+ListLab($('#lsl'));RRLab($('#rr'));
+const F=[['يجدول حدثاً جديداً بلائحة الأحداث','event_schedule'],['يحذف أول حدث من نوع معين','event_cancel'],['يسحب أصغر حدث ويحدث sim_time','timing'],['حجز الذاكرة وتصفير الساعة والمراكمات','init_simlib'],['يضيف سجلاً للائحة من transfer','list_file'],['يحذف سجلاً وينسخه إلى transfer','list_remove'],['إحصائيات عدد السجلات في لائحة','filest'],['يراكم البيانات المستمرة','timest'],['يراكم البيانات المتقطعة','sampst'],['يطبع إحصائيات اللوائح','out_filest'],['يطبع مراكمات sampst','out_sampst'],['يطبع مراكمات timest','out_timest'],['يقابل دولاب الحظ','random_integer'],['قيمة عشوائية بين a و b','uniform']];
+miniGame($('#gf'),$('#gfS'),F.map(([a,b])=>[a,b,'']),a=>shuffle(F.map(x=>x[1]).filter(x=>x!==a)).slice(0,3).concat(a).sort(()=>Math.random()-.5));
+Blanks($('#blSim'),{title:'أكمل arrive و depart بـ simlib',code:`/* arrive */
+event_schedule(sim_time + expon(mean_interarrival, [[STREAM_INTERARRIVAL]]), [[EVENT_ARRIVAL]]);
+if (list_size[ [[LIST_SERVER]] ] == 1) {
+    [[transfer[1]]] = sim_time;
+    list_file([[LAST]], LIST_QUEUE);
+}
+else {
+    sampst([[0.0]], SAMPST_DELAYS);
+    num_custs_delayed++;
+    list_file([[FIRST]], LIST_SERVER);
+    event_schedule(sim_time + expon(mean_service, STREAM_SERVICE), [[EVENT_DEPARTURE]]);
+}
+/* depart */
+if (list_size[LIST_QUEUE] == [[0]])
+    list_remove(FIRST, [[LIST_SERVER]]);
+else {
+    list_remove([[FIRST]], LIST_QUEUE);
+    sampst([[sim_time - transfer[1]]], SAMPST_DELAYS);
+    num_custs_delayed++;
+    event_schedule(sim_time + expon(mean_service, STREAM_SERVICE), EVENT_DEPARTURE);
+}`});
+Blanks($('#blTs'),{title:'أكمل start_CPU_run و end_CPU_run',code:`list_remove(FIRST, [[LIST_QUEUE]]);
+if (quantum < transfer[2])
+    run_time = [[quantum + swap]];
+else
+    run_time = [[transfer[2] + swap]];
+transfer[2] [[-=]] quantum;
+list_file(FIRST, [[LIST_CPU]]);
+event_schedule(sim_time + run_time, [[EVENT_END_CPU_RUN]]);
+...
+list_remove(FIRST, LIST_CPU);
+if (transfer[2] [[>]] 0.0) {
+    list_file([[LAST]], LIST_QUEUE);
+    [[start_CPU_run();]]
+}
+else {
+    sampst(sim_time - [[transfer[1]]], SAMPST_RESPONSE_TIMES);
+    ++num_responses;
+    if (num_responses >= num_responses_required)
+        event_schedule([[sim_time]], EVENT_END_SIMULATION);
+}`});
+</script>

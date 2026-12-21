@@ -1,0 +1,674 @@
+<script type="application/json" meta>
+{"out":"practical/3-code.html","lecture":"qs-p3","group":"المحاضرات العملية","title":"عملي 3: المحاكاة بلغة C","short":"كود mm1.c",
+"desc":"تحويل المحاكاة اليدوية إلى كود: البنية العامة، initialize و timing و arrive و depart و report و update_time_avg_stats و expon، ثم التعديلات: 8 ساعات، التوزيع المنتظم، ودولاب الحظ.",
+"h1":"نفس الصندوق، لكن بكود C",
+"lead":"بالامتحان <b>لن تكتب الكود كاملاً</b>، سيأتي <b>تعديل عليه</b>: «عدّل الكود السابق ليصبح كذا». لذلك افهم كل سطر: أي متحول يمثل أي خانة بالصندوق، وماذا يتغير بكل تعديل.",
+"howto":["افهم المخطط العام (01، 02) ومخططي arrive و depart (03): هم نفس خوارزمية عملي 2.","احفظ جدول المتحولات (06): كل متحول وماذا يقابل في الصندوق.","اقرأ الكود قسماً قسماً (08 إلى 11) واملأ الفراغات.","شغّل mm1.c خطوة بخطوة (12) وقارنه بالصندوق.","ركّز على التعديلات (13 إلى 15) وتمارين «عدّل الكود» (16): هذا سؤال الامتحان."],
+"pic":"<svg viewBox='0 0 150 84' aria-hidden='true'><rect x='14' y='10' width='122' height='64' rx='6' class='o'/><path d='M28 28h40M28 42h70M28 56h52' class='p'/></svg>"}
+</script>
+
+<section id="intro" title="لماذا كود؟ والمخطط العام" group="البنية">
+  <p class="prose">في المحاضرة السابقة كنا نقوم بمحاكاة يدوية لنظام بمخدم واحد لعدد n (حيث n صغيرة مثلاً 6). ماذا لو كانت n كبيرة بقدر كافٍ؟ مثلاً <span class="mono">n = 1000</span>، هل يمكن ذلك من خلال المحاكاة اليدوية؟! بالطبع لا. لذا لا بد للجوء إلى حل يصلح مهما كانت قيمة n وهو الحل البرمجي.</p>
+  <p class="prose">في هذه المحاضرة: كود لنظام بمخدم واحد M/M/1 حيث أزمنة الوصول وأزمنة الخدمة تخضع للتوزيع الأسي بطريقة FIFO، ونفترض أن المحاكاة تنتهي عند تخديم 1000 زبون (<span class="mono">n = 1000</span>).</p>
+  <div class="cards">
+   <div class="card"><h4>Main Program</h4><ol start="0"><li>Invoke the initialization</li><li>Invoke the timing routine</li><li>Invoke event routine i</li></ol></div>
+   <div class="card"><h4>Initialization routine</h4><ol><li>Set simulation Clock to 0</li><li>Initialization system state and statistical</li><li>Initialization event list</li></ol></div>
+   <div class="card"><h4>Timing routine</h4><ol><li>Determine the next event type, say, i</li><li>Advance the simulation clock</li></ol></div>
+   <div class="card"><h4>event routine i</h4><ol><li>Update system state</li><li>Update statistical counters</li><li>Generate future events and add to event list</li></ol><p class="small">تستعين بـ <b>Library routines</b>: Generator random variates.</p></div>
+   <div class="card"><h4>is simulation over?</h4>No: نرجع لـ Timing. Yes: <b>Report generator</b>: 1. Compute estimates of interest 2. Write report. ثم End.</div></div>
+  <h3>رتّب المخطط</h3><div class="lab" id="ordMain"></div>
+</section>
+
+<section id="flow" title="شرح المخطط" group="البنية">
+  <ul class="prose"><li>Start: بداية المحاكاة وتبدأ عندما تشغيل النظام.</li><li>في تابع main يقوم بـ:</li></ul>
+  <ol class="prose">
+   <li><b>استدعاء تابع التهيئة initialization:</b><ul><li>ضبط ساعة المحاكاة <span class="mono">sim-time = 0</span> (تحدد الوقت الحالي في بيئة المحاكاة).</li><li>عمل تهيئة لـ: System state (حالة المخدم ← Idle، عدد الزبائن الموجودة في الرتل = 0)، statistical counters: تهيئة المساحات والمراكمات للقيم الصفرية.</li><li>تهيئة لائحة الأحداث Event List: الحجرة الأولى الخاصة بالوصول نضع القيمة <span class="mono">t<sub>1</sub> = t<sub>0</sub> + A<sub>1</sub></span>، الحجرة الثانية الخاصة بالمغادرة نضع القيمة ∞ (هذه القيم فقط في تابع التهيئة).</li></ul></li>
+   <li><b>استدعاء Timing routing:</b> وظيفته تحديد الحدث التالي هل هو وصول أم مغادرة، وتحديث زمن ساعة المحاكاة sim-time وجعلها مساوية لزمن الحدث الأقل.</li>
+   <li><b>استدعاء Event routing:</b> إذا كان الحدث المعاد من Time routing هو وصول ← يستدعي تابع الوصول، وإذا مغادرة ← يستدعي تابع المغادرة. وفي الحالتين: 1. يحدث متغيرات System state. 2. يحدث المساحة Q(t) و B(t) والمراكمات. 3. إنشاء الأحداث المستقبلية وإضافتها إلى لائحة الأحداث.</li>
+   <li>نستمر استدعاء الخطوتين 2 و 3 حتى انتهاء المحاكاة (هل وصلنا إلى n؟): No: ارجع إلى main وكرر. Yes: احسب مقاييس الأداء المطلوبة (متوسط عدد الزبائن، متوسط زمن الانتظار، متوسط المشغولية للمخدم) واطبع التقرير.</li>
+   <li><b>Stop</b> انتهاء المحاكاة.</li></ol>
+  <div class="co exam"><span class="t">علّل: لماذا نضع ∞ في قيمة حجرة المغادرة بلائحة الأحداث؟</span>لأننا نختار الزمن الأصغر، ولأن الحدث الأول حتماً سيكون حدث وصول (<span class="mono">t<sub>1</sub> &lt; ∞</span>).</div>
+</section>
+
+<section id="events" title="مخططا arrive و depart" group="البنية">
+  <p class="prose">لدينا نوعين من الأحداث: حدث وصول، وحدث مغادرة.</p>
+  <div class="flowx">
+   <div class="col"><h4>أولاً: حدث الوصول (تابع arrive)</h4><p class="small">جدول الزمن التالي على لائحة الأحداث، ثم: هل السيرفر مشغول؟</p><div class="br">
+    <div><b>Yes</b><ul><li>اضف 1 على عدد الأشخاص بالرتل.</li><li>افحص هل طول الرتل تجاوز الطول الأعظمي؟ Yes: وقف المحاكاة واطبع Error.</li><li>No: خزن زمن الوصول لهذا الزبون.</li></ul></div>
+    <div><b>No</b><ul><li>ضع انتظار الزبون 0 واجمع الإحصائيات.</li><li>زائد واحد على عدد الزبائن الذي يتم تخديمهم.</li><li>اجعل السيرفر مشغول.</li><li>املأ حجرة المغادرة.</li></ul></div></div></div>
+   <div class="col"><h4>ثانياً: حدث المغادرة (تابع depart)</h4><p class="small">هل الرتل فارغ؟</p><div class="br">
+    <div><b>Yes</b><ul><li>اجعل السيرفر بحالة Idle.</li><li>لا تأخذ بعين الاعتبار حدث المغادرة أي ضعه ∞.</li></ul></div>
+    <div><b>No</b><ul><li>قلل بمقدار واحد عدد الزبائن الموجودين في الرتل.</li><li>احسب زمن تأخير (انتظار) الزبون الداخل إلى الخدمة واجمع الإحصائيات.</li><li>أضف بمقدار واحد إلى عدد الزبائن الذين تم تخديمهم.</li><li>جدول حدث مغادرة لهذا الزبون.</li><li>حرك الزبائن في الرتل للأمام.</li></ul></div></div></div></div>
+  <div class="co memo"><span class="t">للحفظ</span>نفس شجرة عملي 2 بالضبط، والكود يزيد خطوة واحدة: <b>فحص overflow</b> (الرتل أكبر من Q_LIMIT).</div>
+</section>
+
+<section id="expon" title="توليد أزمنة أسية: expon" group="البنية">
+  <p class="prose">لمخدم M/M/1 ستكون أزمنة الوصول وأزمنة الخدمة متغيرات عشوائية مستقلة مولدة باستخدام التابع الأسي بمتوسط دقيقة لكل وصول و 0.5 دقيقة لأوقات الخدمة. التوزيع الأسي بمتوسط β هو توزيع مستمر بتابع كثافة احتمالية:</p>
+  <div class="fm" dir="ltr">f(x) = (1/β) e<sup>−x/β</sup>   for x ≥ 0</div>
+  <p class="prose">حيث x يمثل المتحول العشوائي المطلوب توليده. فإننا لسنا بحاجة لحساب الاحتمال نفسه بل نريد عزل المتحول العشوائي x لنحصل على قيمته في كل مرة نقوم بأخذ لوغاريتم الطرفين. ونعلم من خواص التابع الاحتمالي أن قيمته تكون دائماً بين الصفر والواحد <span class="mono">0 ≤ F(x) ≤ 1</span>، فنضع مكانه رقماً عشوائياً <span class="mono">U ~ U(0,1)</span>:</p>
+  <div class="fm" dir="ltr" data-answer>X = −β ln(U)       ⇒   return -mean * log(lcgrand(1));</div>
+  <p class="prose">سيتم استخدام علاقة X لحساب A<sub>i</sub> و S<sub>i</sub> بالكود.</p>
+  <div class="co note"><span class="t">ملاحظة الملف</span>لغة C تبدأ المصفوفات بإندكسات صفرية، لكن بالمحاكاة سنبدأ بواحد، لذا سيتم تجاهل خانة الإندكس 0 وسنزيد حجم المصفوفات بواحد.</div>
+</section>
+
+<section id="head" title="التضمينات والثوابت" group="الكود سطراً سطراً">
+<pre class="code c">/* External definitions for single-server queueing system. */
+#include <stdio.h>
+#include <math.h>
+#include "lcgrand.h"  /* Header file for random-number generator. */
+
+#define Q_LIMIT 100  /* Limit on queue length. */
+#define BUSY      1  /* Mnemonics for server's being busy */
+#define IDLE      0  /* and idle. */</pre>
+  <ul class="prose"><li>تضمين لكل المكاتب اللازمة بلغة C. <span class="mono">lcgrand()</span>: مكتبة توليد الأرقام العشوائية.</li><li><span class="mono">Define</span>: تعرف ثوابت. <span class="mono">Q_LIMIT</span>: ثابت لتحديد الطول الأعظمي للرتل.</li></ul>
+</section>
+
+<section id="vars" title="المتحولات العامة" group="الكود سطراً سطراً">
+<pre class="code c">int   next_event_type, num_custs_delayed, num_delays_required, num_events,
+      num_in_q, server_status;
+float area_num_in_q, area_server_status, mean_interarrival, mean_service,
+      sim_time, time_arrival[Q_LIMIT + 1], time_last_event, time_next_event[3],
+      total_of_delays;
+FILE  *infile, *outfile;</pre>
+  <div class="tw"><table><thead><tr><th>المتحول</th><th>معناه</th><th>في الصندوق</th></tr></thead><tbody>
+   <tr><td class="mono">next_event_type</td><td data-answer>نوع الحدث التالي (وصول / مغادرة) يأخذ 1 إذا وصول و 2 إذا مغادرة لأنه يخزن إندكس الحدث</td><td>الحدث المختار</td></tr>
+   <tr><td class="mono">num_custs_delayed</td><td data-answer>عدد الزبائن الذين تم تخديمهم</td><td>Number delayed</td></tr>
+   <tr><td class="mono">num_delays_required</td><td data-answer>عدد الزبائن المطلوب تخديمهم</td><td>n</td></tr>
+   <tr><td class="mono">num_events</td><td data-answer>عدد الأحداث لدينا وهم نوعين وصول ومغادرة</td><td>2</td></tr>
+   <tr><td class="mono">num_in_q</td><td data-answer>عدد الزبائن في الرتل</td><td>Number in Queue</td></tr>
+   <tr><td class="mono">server_status</td><td data-answer>حالة المخدم: Busy المخدم مشغول رمزه (1)، Idle المخدم متاح رمزه (0)</td><td>Server Status</td></tr>
+   <tr><td class="mono">area_num_in_q</td><td data-answer>المساحة تحت الـ Q(t)</td><td>Area Under Q(t)</td></tr>
+   <tr><td class="mono">area_server_status</td><td data-answer>المساحة تحت الـ B(t)</td><td>Area Under B(t)</td></tr>
+   <tr><td class="mono">mean_interarrival</td><td data-answer>متوسط أزمنة ما بين الوصول متوسط (a<sub>i</sub>)</td><td>يولد A</td></tr>
+   <tr><td class="mono">mean_service</td><td data-answer>متوسط أزمنة الخدمة متوسط (s<sub>i</sub>)</td><td>يولد S</td></tr>
+   <tr><td class="mono">sim_time</td><td data-answer>نفسها الـ Clock (ساعة المحاكاة)</td><td>Clock</td></tr>
+   <tr><td class="mono">time_arrival[Q_LIMIT + 1]</td><td data-answer>مصفوفة لتخزين أزمنة الوصول بالرتل، (+1) لأن المصفوفة في لغة C تبدأ من الحجرة صفر وهنا أول حدث يكون بالحجرة رقم واحد</td><td>Time of Arrival</td></tr>
+   <tr><td class="mono">time_last_event</td><td data-answer>زمن آخر حدث سابق (أما Sim_time فهو زمن الحدث الحالي)</td><td>Time of Last Event</td></tr>
+   <tr><td class="mono">time_next_event[3]</td><td data-answer>الحجم [3] لأن الحجرة 0 مهملة، 1 للوصول، 2 للمغادرة</td><td>Event List: A و D</td></tr>
+   <tr><td class="mono">total_of_delays</td><td data-answer>مجموع كل الانتظارات</td><td>Total delay</td></tr></tbody></table></div>
+  <h3>لعبة: المتحول ومعناه</h3><div class="lab"><div id="gv"></div><p class="muted small" id="gvS"></p></div>
+</section>
+
+<section id="protos" title="التوابع" group="الكود سطراً سطراً">
+<pre class="code c">void  initialize(void);
+void  timing(void);
+void  arrive(void);
+void  depart(void);
+void  report(void);
+void  update_time_avg_stats(void);
+float expon(float mean);</pre>
+  <div class="tw"><table><tbody>
+   <tr><td class="mono">initialize()</td><td data-answer>تهيئة ساعة المحاكاة، متغيرات الحالة، العدادات الإحصائية، ولائحة الأحداث الأولية فقط</td></tr>
+   <tr><td class="mono">timing()</td><td data-answer>يضع الحدث ذو الزمن الأقل في Sim_time أي Clock ونوع الحدث في next_event_type</td></tr>
+   <tr><td class="mono">arrive()</td><td data-answer>تابع يتعامل مع وصول زبون جديد إلى النظام</td></tr>
+   <tr><td class="mono">depart()</td><td data-answer>تابع يتعامل مع مغادرة زبون من النظام بعد إنهاء الخدمة</td></tr>
+   <tr><td class="mono">expon()</td><td data-answer>له بارامتر واحد وهو المتوسط حيث يقوم التابع بتوليد أزمنة عشوائية لأزمنة ما بين الوصول وأزمنة الخدمة عن طريق استدعاء تابع Lcgrand()، حيث متوسط أزمنة ما بين الوصول (بمثالنا القيمة 1) تختلف عن متوسط الخدمة (0.5)</td></tr>
+   <tr><td class="mono">update_time_avg_stats()</td><td data-answer>تعديل مساحة الـ Q(t) و B(t)</td></tr>
+   <tr><td class="mono">report()</td><td data-answer>تابع للتقارير، يقوم بكتابة نتائج المحاكاة في ملف الخرج</td></tr></tbody></table></div>
+</section>
+
+<section id="main" title="التابع main" group="الكود سطراً سطراً">
+<pre class="code c">main()  /* Main function. */
+{
+    /* Open input and output files. */
+    infile  = fopen("mm1.in",  "r");
+    outfile = fopen("mm1.out", "w");
+
+    /* Specify the number of events for the timing function. */
+    num_events = 2;
+
+    /* Read input parameters. */
+    fscanf(infile, "%f %f %d", &mean_interarrival, &mean_service,
+           &num_delays_required);
+
+    /* Write report heading and input parameters. */
+    fprintf(outfile, "Single-server queueing system\n\n");
+    fprintf(outfile, "Mean interarrival time%11.3f minutes\n\n", mean_interarrival);
+    fprintf(outfile, "Mean service time%16.3f minutes\n\n", mean_service);
+    fprintf(outfile, "Number of customers%14d\n\n", num_delays_required);
+
+    /* Initialize the simulation. */
+    initialize();
+
+    /* Run the simulation while more delays are still needed. */
+    while (num_custs_delayed &lt; num_delays_required)
+    {
+        /* Determine the next event. */
+        timing();
+        /* Update time-average statistical accumulators. */
+        update_time_avg_stats();
+        /* Invoke the appropriate event function. */
+        switch (next_event_type)
+        {
+            case 1:
+                arrive();
+                break;
+            case 2:
+                depart();
+                break;
+        }
+    }
+    /* Invoke the report generator and end the simulation. */
+    report();
+    fclose(infile);
+    fclose(outfile);
+    return 0;
+}</pre>
+  <div class="tw"><table><tbody>
+   <tr><td class="mono">fopen("mm1.in", "r")</td><td>فتح ملف: اسم الملف، و "r" اعمل عليه قراءة. Infile اسم مؤشر الدخل من نوع ملف</td></tr>
+   <tr><td class="mono">fopen("mm1.out", "w")</td><td>"w" اعمل عليه كتابة. Outfile اسم مؤشر الخرج</td></tr>
+   <tr><td class="mono">num_events = 2</td><td data-answer>عدد الأحداث 2 هما وصول ومغادرة</td></tr>
+   <tr><td class="mono">fscanf</td><td data-answer>اقرأ من الملف. إذا أردنا قراءة قيم يجب أن نضع الإشارة % وحدد نوع القيمة: %f يقرأ قيمة Float، و %d يقرأ قيمة decimal (عدد صحيح). حددت 3 متغيرات ودخلت بعدد القيم المتغيرات المطلوبة</td></tr>
+   <tr><td class="mono">mm1.in</td><td data-answer>شكل ملف الدخل: <span class="mono">1 0.5 1000</span> = متوسط زمن ما بين الوصول، متوسط زمن الخدمة، عدد الزبائن المراد تخديمهم</td></tr>
+   <tr><td class="mono">fprintf</td><td>للطباعة على ملف الـ Out. مثلاً %14d: طباعة العبارة إلى 14d وهنا ندخل القيمة بباراميتر الثاني num_delays_required</td></tr>
+   <tr><td class="mono">initialize()</td><td>نستدعي تابع التهيئة الذي يقوم بتصفير كل المتغيرات عند بدء المحاكاة</td></tr>
+   <tr><td class="mono">while (...)</td><td data-answer>طالما عدد الذين تم خدمتهم أصغر من عدد المطلوب مني تخديمهم</td></tr>
+   <tr><td class="mono">timing()</td><td>يبحث في لائحة الأحداث الحدث الذي زمنه أقل ويرجعه ويخزن النوع بـ next_event_type</td></tr>
+   <tr><td class="mono">update_time_avg_stats()</td><td>تابع لتحديث الـ Q(t) و B(t)</td></tr>
+   <tr><td class="mono">switch</td><td>إذا كان 1 استدعي تابع الوصول، والا إذا 2 استدعي تابع المغادرة</td></tr>
+   <tr><td class="mono">report(); fclose</td><td>هذا التابع للتقارير (يقوم بكتابة نتائج المحاكاة في ملف الخرج). ثم اغلق ملف الدخل والخرج</td></tr></tbody></table></div>
+  <div class="co warn"><span class="t">ترتيب داخل الحلقة</span>timing أولاً (يحدد الحدث ويقدم الساعة)، ثم update_time_avg_stats (المساحة بالحالة السابقة)، ثم arrive أو depart (تغيّر الحالة). لو بدلت آخر اثنين تُحسب المساحة بالحالة الجديدة، وهذا غلط.</div>
+  <div id="blMain"></div>
+</section>
+
+<section id="inittime" title="initialize و timing" group="الكود سطراً سطراً">
+<pre class="code c">void initialize(void)  /* Initialization function. */
+{
+    /* Initialize the simulation clock. */
+    sim_time = 0.0;
+    /* Initialize the state variables. */
+    server_status   = IDLE;
+    num_in_q        = 0;
+    time_last_event = 0.0;
+    /* Initialize the statistical counters. */
+    num_custs_delayed  = 0;
+    total_of_delays    = 0.0;
+    area_num_in_q      = 0.0;
+    area_server_status = 0.0;
+    /* Initialize event list.  Since no customers are present, the departure
+       (service completion) event is eliminated from consideration. */
+    time_next_event[1] = sim_time + expon(mean_interarrival);
+    time_next_event[2] = 1.0e+30;
+}
+
+void timing(void)  /* Timing function. */
+{
+    int   i;
+    float min_time_next_event = 1.0e+29;
+    next_event_type = 0;
+    /* Determine the event type of the next event to occur. */
+    for (i = 1; i &lt;= num_events; ++i)
+        if (time_next_event[i] &lt; min_time_next_event)
+        {
+            min_time_next_event = time_next_event[i];
+            next_event_type     = i;
+        }
+    /* Check to see whether the event list is empty. */
+    if (next_event_type == 0)
+    {
+        /* The event list is empty, so stop the simulation. */
+        fprintf(outfile, "\nEvent list empty at time %f", sim_time);
+        exit(1);
+    }
+    /* The event list is not empty, so advance the simulation clock. */
+    sim_time = min_time_next_event;
+}</pre>
+  <ul class="prose"><li><span class="mono">time_next_event[1] = sim_time + expon(mean_interarrival)</span>: جدولة أول حدث وصول <span class="mono">t1 = t0 + A1</span>.</li><li><span class="mono">time_next_event[2] = 1.0e+30</span>: جدولة حدث المغادرة، تعني القيمة ∞.</li>
+   <li><span class="mono">min_time_next_event = 1.0e+29</span> و <span class="mono">next_event_type = 0</span>: تهيئة متغيرات المساعدة في البحث بجعل نوع الحدث صفر (الحجرة المهملة) وزمن أكبر ما يمكن بحيث أصغر من اللانهاية.</li>
+   <li>حلقة for تمشي من 1 إلى 2 (عدد حجرات لائحة الأحداث) وحفظ أقل زمن حصلت عليه بمتغير الزمن.</li><li>هل الحدث التالي لازال صفر؟ إذاً اطبع رسالة خطأ وأوقف المحاكاة. وإلا حدّث ساعة المحاكاة لتساوي أقل زمن.</li></ul>
+  <div class="co exam"><span class="t">علّل: لماذا 1.0e+29 أصغر من 1.0e+30؟</span>حتى يكون الأصغر من «اللانهاية». لو كل الأحداث ∞ (1.0e+30)، لن يتحقق الشرط <span class="mono">&lt; 1.0e+29</span>، فيبقى next_event_type = 0 ونعرف أن لائحة الأحداث فارغة.</div>
+  <div id="blTime"></div>
+</section>
+
+<section id="arrdep" title="arrive و depart" group="الكود سطراً سطراً">
+<pre class="code c">void arrive(void)  /* Arrival event function. */
+{
+    float delay;
+    /* Schedule next arrival. */
+    time_next_event[1] = sim_time + expon(mean_interarrival);
+    /* Check to see whether server is busy. */
+    if (server_status == BUSY)
+    {
+        /* Server is busy, so increment number of customers in queue. */
+        ++num_in_q;
+        /* Check to see whether an overflow condition exists. */
+        if (num_in_q > Q_LIMIT)
+        {
+            /* The queue has overflowed, so stop the simulation. */
+            fprintf(outfile, "\nOverflow of the array time_arrival at");
+            fprintf(outfile, " time %f", sim_time);
+            exit(2);
+        }
+        /* There is still room in the queue, so store the time of arrival of the
+           arriving customer at the (new) end of time_arrival. */
+        time_arrival[num_in_q] = sim_time;
+    }
+    else
+    {
+        /* Server is idle, so arriving customer has a delay of zero. */
+        delay            = 0.0;
+        total_of_delays += delay;
+        /* Increment the number of customers delayed, and make server busy. */
+        ++num_custs_delayed;
+        server_status = BUSY;
+        /* Schedule a departure (service completion). */
+        time_next_event[2] = sim_time + expon(mean_service);
+    }
+}
+
+void depart(void)  /* Departure event function. */
+{
+    int   i;
+    float delay;
+    /* Check to see whether the queue is empty. */
+    if (num_in_q == 0)
+    {
+        /* The queue is empty so make the server idle and eliminate the
+           departure (service completion) event from consideration. */
+        server_status      = IDLE;
+        time_next_event[2] = 1.0e+30;
+    }
+    else
+    {
+        /* The queue is nonempty, so decrement the number of customers in queue. */
+        --num_in_q;
+        /* Compute the delay of the customer who is beginning service and update
+           the total delay accumulator. */
+        delay            = sim_time - time_arrival[1];
+        total_of_delays += delay;
+        /* Increment the number of customers delayed, and schedule departure. */
+        ++num_custs_delayed;
+        time_next_event[2] = sim_time + expon(mean_service);
+        /* Move each customer in queue (if any) up one place. */
+        for (i = 1; i &lt;= num_in_q; ++i)
+            time_arrival[i] = time_arrival[i + 1];
+    }
+}</pre>
+  <ul class="prose"><li>Overflow: اطبع overflow و simtime وطبق exit على النظام.</li><li><span class="mono">time_arrival[num_in_q] = sim_time</span>: تخزين وقت وصول هذا الزبون في نهاية مصفوفة الرتل بحسب FIFO.</li>
+   <li><span class="mono">delay = 0.0; total_of_delays += delay;</span> هذان السطران للوضوح فقط ولا يؤثران على نتائج المحاكاة (التعليق بالكود).</li><li><span class="mono">time_next_event[2] = sim_time + expon(mean_service)</span>: نعلم أن <span class="mono">C1 = t1 + D1 + S1</span> وهنا زمن الانتظار 0.</li>
+   <li><span class="mono">delay = sim_time − time_arrival[1]</span>: اللحظة الحالية − متى وصل.</li><li>حلقة for الأخيرة: دفع العناصر بمصفوفة الرتل خطوة للأمام.</li></ul>
+  <div id="blArr"></div>
+</section>
+
+<section id="rep" title="report و update_time_avg_stats و expon" group="الكود سطراً سطراً">
+<pre class="code c">void report(void)  /* Report generator function. */
+{
+    /* Compute and write estimates of desired measures of performance. */
+    fprintf(outfile, "\n\nAverage delay in queue%11.3f minutes\n\n",
+            total_of_delays / num_custs_delayed);
+    fprintf(outfile, "Average number in queue%10.3f\n\n",
+            area_num_in_q / sim_time);
+    fprintf(outfile, "Server utilization%15.3f\n\n",
+            area_server_status / sim_time);
+    fprintf(outfile, "Time simulation ended%12.3f minutes", sim_time);
+}
+
+void update_time_avg_stats(void)  /* Update area accumulators for time-average statistics. */
+{
+    float time_since_last_event;
+    /* Compute time since last event, and update last-event-time marker. */
+    time_since_last_event = sim_time - time_last_event;
+    time_last_event       = sim_time;
+    /* Update area under number-in-queue function. */
+    area_num_in_q      += num_in_q * time_since_last_event;
+    /* Update area under server-busy indicator function. */
+    area_server_status += server_status * time_since_last_event;
+}
+
+float expon(float mean)  /* Exponential variate generation function. */
+{
+    /* Return an exponential random variate with mean "mean". */
+    return -mean * log(lcgrand(1));
+}</pre>
+  <div class="tw"><table><thead><tr><th>في report</th><th>يطبع</th><th>يقابل</th></tr></thead><tbody>
+   <tr><td class="mono">total_of_delays / num_custs_delayed</td><td>متوسط زمن الانتظار</td><td class="mono">d̂(n)</td></tr><tr><td class="mono">area_num_in_q / sim_time</td><td>متوسط عدد الزبائن بالرتل</td><td class="mono">q̂(n)</td></tr>
+   <tr><td class="mono">area_server_status / sim_time</td><td>مشغولية المخدم</td><td class="mono">û(n)</td></tr><tr><td class="mono">sim_time</td><td>زمن المحاكاة</td><td class="mono">T(n)</td></tr></tbody></table></div>
+  <ul class="prose"><li>update_time_avg_stats: إيجاد المدة المنقضية من آخر حدث وتحديث علامة آخر حدث بالزمن الحالي، ثم نفس قانون المساحة التطبيقي في عملي 2.</li><li>expon: «رح نمرر له قيمة المتوسط» و«رح يرجعلي قيمة عشوائية».</li></ul>
+  <div class="co warn"><span class="t">فخ</span><span class="mono">time_since_last_event</span> يُحسب <b>قبل</b> أن نكتب <span class="mono">time_last_event = sim_time</span>. لو بدلت السطرين يصير الفرق دائماً 0 والمساحة لا تتغير.</div>
+</section>
+
+<section id="trace" title="شغّل mm1.c خطوة بخطوة" group="الكود يشتغل">
+  <p class="prose">نفس مثال عملي 2 (n = 6)، لكن بدل <span class="mono">expon()</span> نعطي الكود الأزمنة الثابتة A و S. الأسطر الملونة هي التي تنفذت بهذا الحدث، وجدول المتحولات هو الصندوق نفسه بأسماء C.</p>
+  <div id="cstep"></div>
+  <div class="co note"><span class="t">تحققنا</span>شغلنا mm1.c بـ gcc بنفس الأزمنة: نفس الصناديق الـ 14، و <span class="mono">d = 0.95، q = 1.151، u = 0.895، T = 8.6</span>.</div>
+</section>
+
+<section id="alt" title="مثال 2: المحاكاة تنتهي بعد 8 ساعات" group="التعديلات">
+  <div class="bx-data" dir="ltr">Single-server queue with exponential inter-arrival and service time (M/M/1 queue).<br>The server chooses a customer from the queue in first-in, first-out (FIFO) manner.<br>The Simulation will end after 8.00 hours from starting of simulation.</div>
+  <p class="prose">نفس المثال السابق (M/M/1) ولكن شرط التوقف يختلف بحيث سيتم توقف المحاكاة عند تخديم الزبائن خلال 8 ساعات. أيضاً متوسط أزمنة ما بين الوصول هي 1 minute، متوسط أزمنة الخدمة هو 0.5 minute.</p>
+  <div class="co note"><span class="t">ملاحظة الملف</span>بأي عملية محاكاة يجب أن تكون الواحدة الزمنية موحّدة وبالتالي إما نحول الساعات لدقائق أو الدقائق لساعات. فمثلاً نحول 8 ساعات إلى دقائق: <span class="mono">480 m</span>. بالإضافة لتعديل ملف الدخل، استبدال 1000 (عدد الزبائن المطلوب تخديمهم) بـ 480 (زمن توقف المحاكاة عند 8 ساعات).</div>
+  <h3>مناقشة التعديلات</h3>
+  <p class="prose">بالكود السابق بحلقة while كان شرط التوقف <span class="mono">num_custs_delayed &lt; num_delays_required</span> (عدد الذين تم تخديمهم أصغر من العدد المطلوب)، أما هنا فأصبحت المقارنة بزمن التخديم. وساعة المحاكاة sim_time هو المتغير الوحيد الذي يعطي الزمن بنفس اللحظة، أي <span class="mono">while (sim_time &lt; time_end)</span> لكن هنا حسب الشرط لن يتوقف بالضبط عند 480 (الدقيقة). لذا سنلجأ إلى إضافة حدث جديد للائحة الأحداث وهو الحجرة الثالثة لـ time_end وجعل الشرط طالما ليس مساوياً لحدث الانتهاء:</p>
+  <div class="fm" dir="ltr">while (next_event_type != 3)</div>
+  <div class="tw"><table class="ct"><thead><tr><th>الحجرة</th><th>0</th><th>1</th><th>2</th><th>3</th></tr></thead><tbody><tr><td>time_next_event</td><td>مهملة</td><td>وصول</td><td>مغادرة</td><td>نهاية المحاكاة</td></tr></tbody></table></div>
+  <div class="co exam"><span class="t">علّل: لماذا أضفنا حجرة نهاية محاكاة؟</span>لأن الزمن عشوائي ولا يمكن ضبطه وشرط التوقف مرتبط بالزمن.</div>
+  <p class="prose">الأسطر الحمراء هي التعديلات (المربعات الحمراء بالملف):</p>
+<pre class="code c">/* External definitions for single-server queueing system, fixed run length. */
+int   next_event_type, num_custs_delayed, num_events, num_in_q,
+      server_status;
+float area_num_in_q, area_server_status, mean_interarrival, mean_service,
+      sim_time, time_arrival[Q_LIMIT + 1], time_end, time_last_event,   //!
+      time_next_event[4], total_of_delays;                               //!
+
+main()  /* Main function. */
+{
+    infile  = fopen("mm1alt.in",  "r");
+    outfile = fopen("mm1alt.out", "w");
+    num_events = 3;                                                      //!
+    fscanf(infile, "%f %f %f", &mean_interarrival, &mean_service, &time_end);  //!
+    fprintf(outfile, "Single-server queueing system with fixed run");
+    fprintf(outfile, " length\n\n");
+    fprintf(outfile, "Mean interarrival time%11.3f minutes\n\n", mean_interarrival);
+    fprintf(outfile, "Mean service time%16.3f minutes\n\n", mean_service);
+    fprintf(outfile, "Length of the simulation%9.3f minutes\n\n", time_end);  //!
+    initialize();
+    /* Run the simulation until it terminates after an end-simulation
+       event (type 3) occurs. */
+    do                                                                   //!
+    {
+        timing();
+        update_time_avg_stats();
+        switch (next_event_type)
+        {
+            case 1:
+                arrive();
+                break;
+            case 2:
+                depart();
+                break;
+            case 3:                                                      //!
+                report();                                                //!
+                break;                                                   //!
+        }
+    } while (next_event_type != 3);                                      //!
+    fclose(infile);
+    fclose(outfile);
+    return 0;
+}
+
+void initialize(void)
+{
+    ...
+    time_next_event[1] = sim_time + expon(mean_interarrival);
+    time_next_event[2] = 1.0e+30;
+    time_next_event[3] = time_end;                                       //!
+}
+/* باقي الكود كما هو */</pre>
+  <div class="tw"><table><thead><tr><th>قبل (mm1.c)</th><th>بعد (mm1alt.c)</th></tr></thead><tbody>
+   <tr><td class="mono">int ... num_delays_required</td><td data-answer>حُذف، وأضيف <span class="mono">float time_end</span></td></tr>
+   <tr><td class="mono">time_next_event[3]</td><td class="mono" data-answer>time_next_event[4]</td></tr>
+   <tr><td class="mono">num_events = 2;</td><td class="mono" data-answer>num_events = 3;</td></tr>
+   <tr><td class="mono">"%f %f %d" ... &amp;num_delays_required</td><td class="mono" data-answer>"%f %f %f" ... &amp;time_end</td></tr>
+   <tr><td class="mono">while (num_custs_delayed &lt; num_delays_required) {...}</td><td class="mono" data-answer>do {...} while (next_event_type != 3);</td></tr>
+   <tr><td>report() بعد الحلقة</td><td data-answer><span class="mono">case 3: report(); break;</span> داخل switch</td></tr>
+   <tr><td>initialize: حجرتان</td><td class="mono" data-answer>time_next_event[3] = time_end;</td></tr>
+   <tr><td class="mono">mm1.in = 1 0.5 1000</td><td class="mono" data-answer>mm1alt.in = 1 0.5 480</td></tr></tbody></table></div>
+  <p class="prose">جرّب: نفس أزمنة عملي 2 لكن تنتهي المحاكاة عند <span class="mono">time_end = 5</span>. لاحظ الحدث الأخير «نهاية المحاكاة» يحدّث المساحات حتى 5 بالضبط:</p>
+  <div id="altBox"></div>
+  <div id="blAlt"></div>
+</section>
+
+<section id="uniform" title="مثال 3: التوزيع المنتظم Uniform" group="التعديلات">
+  <p class="prose"><b>مثال 3:</b> عدّل على الكود السابق بحيث نجعل للنظام أزمنة وصول وأزمنة خدمة خاضعة للتوزيع المنتظم Uniform بين <span class="mono">[a, b]</span>.</p>
+  <p class="prose">بدلاً من تابع expon نقوم بإنشاء تابع uniform. نعلم أن <span class="mono">lcgrand(1)</span> يعطي قيماً عشوائية بين 0 و 1، لذلك نستخدم العلاقة:</p>
+  <div class="fm" dir="ltr" data-answer>a + lcgrand(1) * (b − a)<br>lcgrand = 1 ⇒ a + (b − a) = b<br>lcgrand = 0 ⇒ a + (b − a) * 0 = a</div>
+  <p class="prose">يصبح الكود كما هو، لكن بدل تابع expon نضع كود uniform وأي جزئية فيها استدعاء expon نستبدلها بـ <span class="mono">uniform(a, b)</span>. مثلاً: <span class="mono">time_next_event[1] = sim_time + uniform(a, b);</span></p>
+<pre class="code c">float uniform(float a, float b)  /* Uniform variate generation function. */
+{
+    /* Return a U(a,b) random variate. */
+    return a + lcgrand(1) * (b - a);
+}</pre>
+  <div class="co warn"><span class="t">لا تنسَ</span>استبدل الاستدعاءات <b>الأربعة</b> لـ expon: في initialize، في arrive (الوصول التالي والمغادرة)، وفي depart. وعدّل النموذج الأولي: <span class="mono">float uniform(float a, float b);</span>.</div>
+  <div id="blUni"></div>
+</section>
+
+<section id="roulette" title="مثال 4: دولاب الحظ random_integer" group="التعديلات">
+  <p class="prose"><b>مثال 4:</b> عدل الكود لتوليد متغير عشوائي منفصل وفق احتمالات تراكمية (طريقة دولاب الحظ).</p>
+  <ol class="prose"><li><b>الفكرة والهدف:</b> إذا كان لدينا عدة فئات / أصناف من الزبائن (أو عدة مخدمات M/M/2) ولا يتساوى احتمال اختيار كل فئة (أي ليس توزعاً منتظماً Uniform)، مثل: زبائن من النوع A باحتمال 0.25، B باحتمال 0.25، C باحتمال 0.5. لا يمكن استخدام تابع <span class="mono">lcgrand(1)</span> مباشرةً لأن مجاله بين 0 و 1 باحتمال متساوٍ، لذلك نقوم بتقسيم مجال القرص (دولاب الحظ) بناءً على الاحتمالات التراكمية (Cumulative Probabilities).</li>
+   <li><b>مصفوفة الاحتمالات التراكمية <span class="mono">prob_distrib[ ]</span>:</b> العنصر الأول = احتماله نفسه. العنصر الثاني = احتماله + احتمال العناصر السابقة له. العنصر الأخير = مجموع كل الاحتمالات ويجب أن يساوي دائماً 1.</li>
+   <li><b>آلية العمل:</b> يقوم التابع بتوليد قيمة عشوائية u بين 0 و 1، ثم يقارنها بعناصر المصفوفة التراكمية عبر حلقة for ليرجع رقم الصنف. مثلاً u = 0.10: <span class="mono">0.25 &gt; 0.10</span> نعم، سيعيد الصنف A. ولو u = 0.65: i = 1 لا (يكمل)، i = 2 لا (يكمل)، i = 3 <span class="mono">1.00 &gt; 0.65</span> نعم، سيعيد الصنف C.</li></ol>
+<pre class="code c">int random_integer(float prob_distrib[])  /* Random integer generation function. */
+{
+    int   i;
+    float u;
+    /* Generate a U(0,1) random variate. */
+    u = lcgrand(1);
+    /* Return a random integer in accordance with the (cumulative) distribution
+       function prob_distrib. */
+    for (i = 1; u >= prob_distrib[i]; ++i)
+        ;
+    return i;
+}</pre>
+  <div class="co note"><span class="t">جسم الحلقة فارغ</span>الـ <span class="mono">;</span> وحدها هي جسم for. الحلقة تزيد i طالما <span class="mono">u ≥ prob_distrib[i]</span>، وتقف عند أول عنصر أكبر من u.</div>
+  <div id="whl"></div>
+  <div id="blRnd"></div>
+</section>
+
+<section id="mods" title="تدرّب: عدّل الكود السابق ليصبح..." group="التعديلات">
+  <p class="prose">هذه تمارين من تأليفنا بنفس شكل سؤال الامتحان، وليست من دورات سابقة. فكّر بالجواب على المسودة أولاً، ثم افتح الحل. تعديلات LIFO وأطول رتل وعدد المنتظرين أكثر من دقيقة شغلناها بـ gcc على مثال عملي 2.</p>
+  <details class="fix"><summary><h4>1. اجعل آلية التخديم LIFO بدل FIFO</h4></summary><div class="bd"><p>الوصول لا يتغير (نخزن آخر الرتل). بالمغادرة نأخذ <b>آخر</b> زبون وصل، ولا نحتاج إزاحة:</p>
+<pre class="code c">    else
+    {
+        --num_in_q;
+        delay = sim_time - time_arrival[num_in_q + 1];   //!
+        total_of_delays += delay;
+        ++num_custs_delayed;
+        time_next_event[2] = sim_time + expon(mean_service);
+        /* حذفنا حلقة for الإزاحة */                       //!
+    }</pre><p class="small">بعد <span class="mono">--num_in_q</span> آخر زبون صار بالخانة <span class="mono">num_in_q + 1</span>. على أزمنة عملي 2 النتيجة: <span class="mono">total_of_delays = 4.1</span> بدل 5.7.</p></div></details>
+  <details class="fix"><summary><h4>2. احسب عدد الزبائن الذين انتظروا أكثر من دقيقة</h4></summary><div class="bd">
+<pre class="code c">int num_long;                       /* متحول عام جديد */          //!
+/* initialize: */  num_long = 0;                                    //!
+/* depart، بعد حساب delay: */
+        delay = sim_time - time_arrival[1];
+        if (delay > 1.0)                                            //!
+            ++num_long;                                             //!
+/* report: */
+    fprintf(outfile, "Customers delayed more than 1 minute%6d\n", num_long);  //!</pre><p class="small">الانتظار غير الصفري يُحسب فقط في depart. في arrive الانتظار 0 فلا يزيد العداد.</p></div></details>
+  <details class="fix"><summary><h4>3. اطبع أطول طول وصل له الرتل</h4></summary><div class="bd">
+<pre class="code c">int max_q;                          /* initialize: max_q = 0; */  //!
+/* arrive، بعد ++num_in_q: */
+        ++num_in_q;
+        if (num_in_q > max_q)                                       //!
+            max_q = num_in_q;                                       //!
+/* report: */
+    fprintf(outfile, "Maximum queue length%10d\n", max_q);          //!</pre><p class="small">الرتل يكبر فقط في arrive. على أزمنة عملي 2: <span class="mono">max_q = 3</span> (عند 7.2).</p></div></details>
+  <details class="fix"><summary><h4>4. الرتل يتسع 5 زبائن فقط: من يجد الرتل ممتلئاً يغادر بلا خدمة. احسب عددهم</h4></summary><div class="bd">
+<pre class="code c">int num_lost;                       /* initialize: num_lost = 0; */  //!
+    if (server_status == BUSY)
+    {
+        if (num_in_q == 5)          /* الرتل ممتلئ */               //!
+        {                                                           //!
+            ++num_lost;                                             //!
+            return;                                                 //!
+        }                                                           //!
+        ++num_in_q;
+        time_arrival[num_in_q] = sim_time;
+    }</pre><p class="small">الوصول التالي جُدول في أول سطر من arrive، لذلك <span class="mono">return</span> هنا آمن. تقدر تكتب <span class="mono">#define Q_LIMIT 5</span> وتبدل <span class="mono">exit(2)</span> بـ <span class="mono">++num_lost; --num_in_q; return;</span>.</p></div></details>
+  <details class="fix"><summary><h4>5. المحاكاة تنتهي بعد 2 ساعة، والأزمنة بالدقائق</h4></summary><div class="bd"><p>نفس تعديلات مثال 2 حرفياً، والدخل: <span class="mono">mm1alt.in = 1 0.5 120</span> (ساعتان = 120 دقيقة). لا تنسَ: <span class="mono">time_next_event[4]</span>، <span class="mono">num_events = 3</span>، <span class="mono">%f</span> و <span class="mono">&amp;time_end</span>، <span class="mono">time_next_event[3] = time_end</span>، <span class="mono">do ... while (next_event_type != 3)</span> مع <span class="mono">case 3</span>.</p></div></details>
+  <details class="fix"><summary><h4>6. أزمنة الخدمة منتظمة بين 0.2 و 0.8، والوصول يبقى أسياً</h4></summary><div class="bd"><p>أضف تابع uniform، واستبدل استدعاءي الخدمة فقط (في arrive و depart):</p>
+<pre class="code c">time_next_event[2] = sim_time + uniform(0.2, 0.8);                   //!</pre><p class="small">استدعاءات <span class="mono">expon(mean_interarrival)</span> تبقى. <span class="mono">mean_service</span> لم يعد ضرورياً.</p></div></details>
+  <details class="fix"><summary><h4>7. نوع الزبون A باحتمال 0.3 و B باحتمال 0.7: احسب عدد زبائن كل نوع</h4></summary><div class="bd">
+<pre class="code c">float prob_distrib[3] = {0, 0.3, 1.0};   /* الخانة 0 مهملة، آخر عنصر 1 */  //!
+int   num_A, num_B;                                                         //!
+/* arrive، بعد جدولة الوصول التالي: */
+    if (random_integer(prob_distrib) == 1)                                  //!
+        ++num_A;                                                            //!
+    else                                                                    //!
+        ++num_B;                                                            //!</pre><p class="small">المصفوفة <b>تراكمية</b>: 0.3 ثم 0.3 + 0.7 = 1.0.</p></div></details>
+</section>
+
+<section id="fixes" title="أخطاء الملف الداعم" group="المراجعة">
+  <div class="fix"><h4>1. «يجب أن يساوي دائماً 0.1» (صفحة 22)</h4><div class="bd"><p><span class="lb2">بالملف:</span> «العنصر الأخير = مجموع كل الاحتمالات ويجب أن يساوي دائماً 0.1».</p><p><span class="lb2">الإثبات:</span> مجموع احتمالات كل الأصناف = 1. بنفس الصفحة: 0.25 + 0.25 + 0.5 = 1، وجدول المثال يقارن مع <span class="mono">1.00</span> في الخطوة الأخيرة. غالباً كُتب 1.0 وانقلب بالعرض العربي.</p><p><span class="lb2">الصحيح:</span> آخر عنصر في <span class="mono">prob_distrib</span> يساوي <b>1</b>.</p></div></div>
+  <div class="fix"><h4>2. <span class="mono">while (next_even_type != 3)</span> (صفحة 17)</h4><div class="bd"><p><span class="lb2">بالملف:</span> <span class="mono">next_even_type</span> في نص الشرح.</p><p><span class="lb2">الإثبات:</span> المتحول المعرّف اسمه <span class="mono">next_event_type</span>، والكود بالصفحة 19 يكتبه صحيحاً. الاسم الناقص لا يُترجم في C.</p><p><span class="lb2">الصحيح:</span> <span class="mono">while (next_event_type != 3);</span></p></div></div>
+</section>
+
+<script data>
+const DATA={
+why:[
+ ['علّل: لماذا نضع ∞ في حجرة المغادرة بلائحة الأحداث عند التهيئة؟','لأننا نختار الزمن الأصغر، ولأن الحدث الأول حتماً سيكون حدث وصول (t₁ < ∞).'],
+ ['لماذا نزيد حجم المصفوفات بواحد؟','لغة C تبدأ المصفوفات من الإندكس 0، وبالمحاكاة نبدأ من 1، فنهمل الخانة 0 ونزيد الحجم بواحد. time_next_event: 0 مهملة، 1 وصول، 2 مغادرة.'],
+ ['اشرح وظيفة تابع timing.','يمر على حجرات لائحة الأحداث من 1 إلى num_events ويختار أصغر زمن، يخزن نوعه في next_event_type ويجعل sim_time مساوية له. إذا بقي next_event_type = 0 فاللائحة فارغة: يطبع رسالة خطأ ويوقف المحاكاة.'],
+ ['ما التعديلات لتنتهي المحاكاة بعد 8 ساعات؟','نحول 8 ساعات إلى 480 دقيقة. نضيف time_end ونحذف num_delays_required، time_next_event[4]، num_events = 3، نقرأ time_end بـ %f، initialize: time_next_event[3] = time_end، الحلقة do {...} while (next_event_type != 3) مع case 3: report(). ملف الدخل 1 0.5 480.'],
+ ['علّل: لماذا أضفنا حجرة نهاية المحاكاة بدل while (sim_time < time_end)؟','لأن الزمن عشوائي ولا يمكن ضبطه، والشرط بالزمن لن يتوقف بالضبط عند 480. حدث النهاية يجعل الساعة تقف على time_end بالضبط.'],
+ ['كيف نولد قيمة منتظمة بين a و b؟','a + lcgrand(1) * (b − a). عند lcgrand = 0 نحصل a، وعند 1 نحصل b.'],
+ ['اشرح طريقة دولاب الحظ random_integer.','نبني مصفوفة احتمالات تراكمية آخر عنصر فيها 1. نولد u = lcgrand(1)، ونزيد i طالما u ≥ prob_distrib[i]. أول عنصر أكبر من u يحدد الصنف i.'],
+ ['كيف نولد قيمة أسية؟','X = −β ln(U) حيث U ~ U(0,1) و β المتوسط. بالكود: return -mean * log(lcgrand(1));']],
+quiz:[
+ ['intro','لماذا نحتاج الحل البرمجي؟',['لأن المحاكاة اليدوية لا تصلح لـ n كبيرة مثل 1000','لأن اليدوية تعطي نتائج خاطئة','لأن الكود لا يحتاج أزمنة','لأن n صغيرة'],0,'الحل البرمجي يصلح مهما كانت قيمة n.'],
+ ['intro','وظيفة Timing routine:',['تحديد نوع الحدث التالي وتقديم ساعة المحاكاة','تهيئة العدادات','طباعة التقرير','توليد الأرقام العشوائية'],0,'Determine the next event type, Advance the simulation clock.'],
+ ['intro','Generate future events and add to event list من مهام:',['event routine','initialization','report generator','timing'],0,'مع Update system state و statistical counters.'],
+ ['flow','في initialization، حجرة المغادرة توضع:',['∞','0','t₁','S₁'],0,'لأن الحدث الأول حتماً وصول.'],
+ ['flow','نكرر استدعاء timing و event routine حتى:',['نصل إلى n (انتهاء المحاكاة)','يفرغ الرتل','يصل أول زبون','تمتلئ المصفوفة'],0,'«هل وصلنا إلى n؟».'],
+ ['events','في arrive والمخدم مشغول، بعد زيادة num_in_q:',['نفحص overflow ثم نخزن زمن الوصول','نجعل المخدم فارغاً','نحسب التأخير','نجدول المغادرة'],0,'هل طول الرتل تجاوز الطول الأعظمي؟'],
+ ['events','في depart والرتل غير فارغ، الخطوة الأخيرة:',['تحريك الزبائن في الرتل للأمام','وضع ∞','إطفاء السيرفر','توليد وصول'],0,'حلقة for الإزاحة.'],
+ ['expon','الكود يولد قيمة أسية بـ:',['-mean * log(lcgrand(1))','mean * lcgrand(1)','log(mean)','a + lcgrand(1) * (b - a)'],0,'X = −β ln(U).'],
+ ['expon','بمثال المحاضرة متوسط ما بين الوصول ومتوسط الخدمة:',['1 و 0.5 دقيقة','0.5 و 1 دقيقة','1000 و 1','2.1 و 2'],0,'mm1.in = 1 0.5 1000.'],
+ ['head','Q_LIMIT هو:',['ثابت لتحديد الطول الأعظمي للرتل','عدد الزبائن المطلوب','مكتبة الأرقام العشوائية','حالة المخدم'],0,'#define Q_LIMIT 100.'],
+ ['head','قيمة BUSY و IDLE:',['1 و 0','0 و 1','100 و 0','1 و 2'],0,'Mnemonics for server busy and idle.'],
+ ['vars','time_next_event[3] حجمه 3 لأن:',['الحجرة 0 مهملة، 1 للوصول، 2 للمغادرة','لدينا 3 أحداث','لدينا 3 مخدمات','Q_LIMIT = 3'],0,'المحاكاة تبدأ الإندكس من 1.'],
+ ['vars','المتحول الذي يقابل Clock في الصندوق:',['sim_time','time_last_event','time_next_event','next_event_type'],0,'ساعة المحاكاة.'],
+ ['vars','num_custs_delayed يقابل:',['Number delayed','Number in Queue','n المطلوب','Total delay'],0,'عدد الزبائن الذين تم تخديمهم.'],
+ ['vars','time_last_event هو:',['زمن آخر حدث سابق','زمن الحدث الحالي','زمن نهاية المحاكاة','زمن الوصول التالي'],0,'أما sim_time فهو زمن الحدث الحالي.'],
+ ['protos','التابع الذي له بارامتر واحد هو المتوسط:',['expon','timing','arrive','report'],0,'float expon(float mean).'],
+ ['protos','update_time_avg_stats وظيفته:',['تعديل مساحة Q(t) و B(t)','تحديد الحدث التالي','طباعة النتائج','تصفير المتحولات'],0,'المساحات.'],
+ ['main','num_events = 2 لأن:',['لدينا حدثان: وصول ومغادرة','لدينا مخدمان','n = 2','الرتل طوله 2'],0,'يستعمله timing في حلقة for.'],
+ ['main','%d في fscanf يقرأ:',['قيمة صحيحة decimal','قيمة float','نص','لا شيء'],0,'num_delays_required عدد صحيح.'],
+ ['main','الترتيب داخل حلقة while:',['timing ثم update_time_avg_stats ثم arrive أو depart','arrive ثم timing','update ثم timing','report ثم timing'],0,'المساحة بالحالة السابقة قبل تغييرها.'],
+ ['main','"w" في fopen تعني:',['اعمل عليه كتابة','اقرأ منه','احذفه','أضف عليه'],0,'"r" قراءة.'],
+ ['inittime','لماذا min_time_next_event = 1.0e+29؟',['حتى يكون أصغر من ∞ (1.0e+30) فنكتشف اللائحة الفارغة','لأنه زمن نهاية المحاكاة','لأنه متوسط الخدمة','لا سبب'],0,'إذا كل الأحداث ∞ يبقى النوع 0.'],
+ ['inittime','إذا بقي next_event_type == 0 بعد حلقة timing:',['اللائحة فارغة: نطبع خطأ و exit(1)','الحدث وصول','الحدث مغادرة','نهاية طبيعية'],0,'Event list empty.'],
+ ['inittime','initialize تجدول أول وصول بـ:',['time_next_event[1] = sim_time + expon(mean_interarrival)','time_next_event[2] = 0','time_next_event[1] = 1.0e+30','sim_time = 1'],0,'t₁ = t₀ + A₁.'],
+ ['arrdep','delay = sim_time - time_arrival[1] يحسب:',['انتظار أول زبون بالرتل وهو يبدأ خدمته','زمن الخدمة','زمن الوصول التالي','المساحة'],0,'اللحظة الحالية − متى وصل.'],
+ ['arrdep','exit(2) يُنفذ عندما:',['num_in_q > Q_LIMIT','الرتل فارغ','اللائحة فارغة','المخدم فارغ'],0,'overflow.'],
+ ['arrdep','السطران delay = 0.0; total_of_delays += delay; في arrive:',['للوضوح فقط ولا يؤثران على النتائج','ضروريان للنتائج','يحسبان المساحة','خطأ'],0,'كما في تعليق الكود.'],
+ ['rep','Server utilization يُطبع كـ:',['area_server_status / sim_time','total_of_delays / num_custs_delayed','area_num_in_q / sim_time','sim_time'],0,'û(n).'],
+ ['rep','لو كتبنا time_last_event = sim_time قبل حساب time_since_last_event:',['يصير الفرق 0 والمساحات لا تتغير','لا شيء يتغير','تتضاعف المساحات','الكود لا يترجم'],0,'الترتيب مهم.'],
+ ['trace','بعد أول حدث بمثال n = 6، time_next_event[2] =',['2.4','1.6','1.0e+30','0.4'],0,'0.4 + S₁ = 0.4 + 2.'],
+ ['trace','عند 1.6 الكود ينفذ:',['فرع if في arrive (المخدم BUSY)','فرع else في arrive','depart','initialize'],0,'الزبون الأول ما زال بالخدمة.'],
+ ['alt','بمثال 8 ساعات، time_next_event حجمه:',['4','3','8','480'],0,'0 مهملة، 1 وصول، 2 مغادرة، 3 نهاية.'],
+ ['alt','شرط حلقة مثال 8 ساعات:',['do {...} while (next_event_type != 3);','while (sim_time < 8)','while (num_custs_delayed < 480)','for (i = 1; i <= 3; ++i)'],0,'ننفذ حتى يقع حدث النهاية.'],
+ ['alt','ملف الدخل بمثال 8 ساعات:',['1 0.5 480','1 0.5 1000','1 0.5 8','480 1 0.5'],0,'نوحّد الوحدة: 8 ساعات = 480 دقيقة.'],
+ ['alt','أين تُستدعى report() في mm1alt؟',['داخل switch في case 3','بعد الحلقة','في initialize','في timing'],0,'حدث نهاية المحاكاة.'],
+ ['uniform','uniform(a, b) يرجع:',['a + lcgrand(1) * (b - a)','a * lcgrand(1) + b','(a + b) / 2','-mean * log(lcgrand(1))'],0,'من a إلى b.'],
+ ['uniform','عند lcgrand = 1، uniform يعطي:',['b','a','0','b − a'],0,'a + (b − a).'],
+ ['roulette','prob_distrib للأصناف A 0.25، B 0.25، C 0.5:',['0.25، 0.5، 1','0.25، 0.25، 0.5','0.5، 0.25، 0.25','0، 0.25، 0.5'],0,'تراكمية.'],
+ ['roulette','u = 0.4 مع {0.25، 0.5، 1}، الصنف:',['B (i = 2)','A','C','لا شيء'],0,'0.4 ≥ 0.25 نكمل، 0.4 < 0.5 نوقف.'],
+ ['roulette','آخر عنصر في المصفوفة التراكمية يساوي:',['1','0.1','0','مجموع آخر احتمالين'],0,'مجموع كل الاحتمالات.'],
+ ['mods','لجعل depart تخدم LIFO:',['delay = sim_time - time_arrival[num_in_q + 1] بعد --num_in_q وحذف الإزاحة','تغيير arrive فقط','time_arrival[0]','لا يمكن'],0,'آخر زبون وصل.'],
+ ['mods','عداد أطول رتل نحدّثه في:',['arrive بعد ++num_in_q','depart','timing','report'],0,'الرتل يكبر فقط في arrive.'],
+ ['mods','لجعل الخدمة منتظمة والوصول أسي نستبدل:',['استدعاءات expon(mean_service) فقط','كل الاستدعاءات','expon(mean_interarrival) فقط','لا شيء'],0,'في arrive و depart.']],
+cards:[
+ ['num_events','عدد أنواع الأحداث: 2 (وصول، مغادرة). في مثال 8 ساعات 3'],
+ ['time_next_event[1] / [2] / [3]','وصول / مغادرة / نهاية المحاكاة (الخانة 0 مهملة)'],
+ ['1.0e+30','∞: حدث غير موجود'],
+ ['sim_time','Clock'],['time_last_event','Time of Last Event'],['num_custs_delayed','Number delayed'],['area_num_in_q','Area Under Q(t)'],['area_server_status','Area Under B(t)'],
+ ['ترتيب الحلقة','timing() ثم update_time_avg_stats() ثم switch (arrive / depart)'],
+ ['expon','`return -mean * log(lcgrand(1));`'],
+ ['uniform','`return a + lcgrand(1) * (b - a);`'],
+ ['random_integer','`for (i = 1; u >= prob_distrib[i]; ++i);  return i;`'],
+ ['mm1.in','`1 0.5 1000`: متوسط ما بين الوصول، متوسط الخدمة، عدد الزبائن'],
+ ['mm1alt.in','`1 0.5 480`'],
+ ['تعديلات 8 ساعات','time_end، time_next_event[4]، num_events = 3، %f &time_end، time_next_event[3] = time_end، do-while != 3، case 3: report()']]};
+</script>
+
+<script widgets>
+Order($('#ordMain'),{items:['Start','Initialization routine','Timing routine','event routine i','is simulation over?','Report generator','End'],ask:'اضغط مراحل المخطط من البداية للنهاية.'});
+const V=[['next_event_type','نوع الحدث التالي 1 أو 2'],['num_custs_delayed','عدد الزبائن الذين تم تخديمهم'],['num_delays_required','عدد الزبائن المطلوب تخديمهم'],['num_in_q','عدد الزبائن في الرتل'],['server_status','حالة المخدم'],['area_num_in_q','المساحة تحت Q(t)'],['area_server_status','المساحة تحت B(t)'],['sim_time','ساعة المحاكاة Clock'],['time_last_event','زمن آخر حدث سابق'],['total_of_delays','مجموع كل الانتظارات'],['time_arrival','أزمنة الوصول بالرتل'],['time_next_event','لائحة الأحداث']];
+miniGame($('#gv'),$('#gvS'),V.map(([a,b])=>[b,a,'']),a=>shuffle(V.map(x=>x[0]).filter(x=>x!==a)).slice(0,3).concat(a).sort(()=>Math.random()-.5));
+Blanks($('#blMain'),{title:'أكمل main',code:`infile  = fopen("mm1.in", "[[r]]");
+num_events = [[2]];
+fscanf(infile, "%f %f [[%d]]", &mean_interarrival, &mean_service, &num_delays_required);
+initialize();
+while ([[num_custs_delayed < num_delays_required]])
+{
+    [[timing();]]
+    [[update_time_avg_stats();]]
+    switch ([[next_event_type]])
+    {
+        case 1: [[arrive();]] break;
+        case 2: [[depart();]] break;
+    }
+}
+[[report();]]`});
+Blanks($('#blTime'),{title:'أكمل initialize و timing',code:`sim_time = 0.0;
+server_status = [[IDLE]];
+time_next_event[1] = sim_time + [[expon(mean_interarrival)]];
+time_next_event[2] = [[1.0e+30]];
+...
+float min_time_next_event = [[1.0e+29]];
+next_event_type = [[0]];
+for (i = 1; i <= [[num_events]]; ++i)
+    if (time_next_event[i] < min_time_next_event)
+    {
+        min_time_next_event = [[time_next_event[i]]];
+        next_event_type = [[i]];
+    }
+sim_time = [[min_time_next_event]];`});
+Blanks($('#blArr'),{title:'أكمل arrive و depart',code:`/* arrive */
+time_next_event[1] = sim_time + expon(mean_interarrival);
+if (server_status == [[BUSY]])
+{
+    [[++num_in_q;||num_in_q++;]]
+    if (num_in_q > [[Q_LIMIT]]) exit(2);
+    time_arrival[ [[num_in_q]] ] = sim_time;
+}
+else
+{
+    [[++num_custs_delayed;||num_custs_delayed++;]]
+    server_status = BUSY;
+    time_next_event[2] = sim_time + [[expon(mean_service)]];
+}
+/* depart */
+if (num_in_q == [[0]])
+{
+    server_status = IDLE;
+    time_next_event[2] = [[1.0e+30]];
+}
+else
+{
+    --num_in_q;
+    delay = [[sim_time - time_arrival[1]]];
+    total_of_delays += delay;
+    ++num_custs_delayed;
+    time_next_event[2] = sim_time + expon(mean_service);
+    for (i = 1; i <= num_in_q; ++i)
+        time_arrival[i] = [[time_arrival[i + 1]||time_arrival[i+1]]];
+}`});
+CodeStep($('#cstep'),{preset:{A:[0.4,1.2,0.5,1.7,0.2,1.6,0.2,1.4,1.9],S:[2,0.7,0.2,1.1,3.7,0.6],stop:{delays:6}}});
+BoxSim($('#altBox'),{presets:[{n:'time_end = 5',A:[0.4,1.2,0.5,1.7,0.2,1.6,0.2,1.4,1.9],S:[2,0.7,0.2,1.1,3.7,0.6],stop:{time:5},say:'نفس الأزمنة، والمحاكاة تقف عند حدث النهاية time_end = 5.'}]});
+Blanks($('#blAlt'),{title:'حوّل الكود إلى mm1alt (8 ساعات)',code:`float ..., time_end, time_next_event[ [[4]] ], ...;
+num_events = [[3]];
+fscanf(infile, "%f %f [[%f]]", &mean_interarrival, &mean_service, [[&time_end]]);
+initialize();
+[[do]]
+{
+    timing();
+    update_time_avg_stats();
+    switch (next_event_type)
+    {
+        case 1: arrive(); break;
+        case 2: depart(); break;
+        case [[3]]: [[report();]] break;
+    }
+} while ([[next_event_type != 3]]);
+/* initialize: */
+time_next_event[3] = [[time_end]];
+/* mm1alt.in */
+1 0.5 [[480]]`});
+Blanks($('#blUni'),{title:'أكمل uniform',code:`float uniform(float a, float b)
+{
+    return [[a + lcgrand(1) * (b - a)||a+lcgrand(1)*(b-a)||a + (b - a) * lcgrand(1)]];
+}
+time_next_event[1] = sim_time + [[uniform(a, b)||uniform(a,b)]];`});
+Wheel($('#whl'));
+Blanks($('#blRnd'),{title:'أكمل random_integer',code:`int random_integer(float prob_distrib[])
+{
+    int i;
+    float u;
+    u = [[lcgrand(1)]];
+    for (i = 1; [[u >= prob_distrib[i]]]; ++i)
+        ;
+    return [[i]];
+}`});
+</script>

@@ -1,0 +1,195 @@
+<script type="application/json" meta>
+{"out":"exams/practice-exam.html","lecture":"qs-exam","group":"قبل الامتحان","title":"الملخص والامتحان التجريبي","short":"الملخص والامتحان",
+"desc":"ورقة ملخص لكل المادة، أزواج تتلخبط، خطة يوم الامتحان، بنك صح وخطأ، وامتحان تجريبي كتابي بنفس شكل الامتحان (محاكاة يدوية، رسم Q و B، تعديل كود، صح وخطأ).",
+"h1":"كل المادة بصفحة، ثم امتحان",
+"lead":"الامتحان كتابي من 30 علامة، والحل على ورقة الأسئلة مع مسودة. شكله حسب التجميعة: <b>صح وخطأ</b>، <b>سؤال Hand Simulation</b>، <b>عدّل الكود السابق ليصبح كذا</b>، <b>ارسم منحنيي Q(t) و B(t)</b>. أسئلة الامتحان التجريبي هنا <b>من تأليفنا</b> حسب محاور المادة، وليست دورات سابقة.",
+"howto":["اقرأ ورقة الملخص بوضع «تسميع» (H) وجاوب قبل ما تكشف.","راجع الأزواج التي تتلخبط.","احفظ خطوات يوم الامتحان، خاصة ترتيب الصندوق.","حل بنك صح وخطأ حتى تصيب كله.","قدّم الامتحان التجريبي على ورقة: سؤال المحاكاة أولاً ثم الرسم ثم الكود ثم صح وخطأ."],
+"pic":"<svg viewBox='0 0 150 84' aria-hidden='true'><rect x='40' y='8' width='70' height='68' rx='6' class='o'/><path d='M52 26H98M52 40H98M52 54H80' class='p'/></svg>"}
+</script>
+
+<section id="sheet" title="ورقة الملخص" group="الملخص">
+  <div class="tw"><table><thead><tr><th>الموضوع</th><th>ما يجب أن تعرفه</th></tr></thead><tbody>
+   <tr><td>المصطلحات</td><td data-answer>System، Entity، State (لحظة زمنية)، Attribute، Activity، Event (يغير الحالة)، Model (نبنيه أولاً)</td></tr>
+   <tr><td>أنواع Model</td><td data-answer>فيزيائي (مجسم)، رياضي (معادلات)</td></tr>
+   <tr><td>المحاكاة</td><td data-answer>محاسن: تقليل الوقت والتكاليف والأضرار. مساوئ: نسبة خطأ مقبولة أو مرفوضة</td></tr>
+   <tr><td>توصيف الرتل</td><td data-answer>Arrival process، service process، Queue discipline (FIFO، LIFO، PRIORITY)</td></tr>
+   <tr><td>مقاييس الأداء</td><td data-answer>متوسط عدد الزبائن بالرتل، متوسط التأخير بالرتل، متوسط مشغولية المخدم. نأخذ المتوسط لأن الأزمنة عشوائية</td></tr>
+   <tr><td class="mono">A, t, C, D</td><td data-answer><span class="mono">Aᵢ = tᵢ − tᵢ₋₁</span>، <span class="mono">tᵢ = Aᵢ + tᵢ₋₁</span>، <span class="mono">Cᵢ = tᵢ + Dᵢ + Sᵢ</span>، <span class="mono">Dᵢ = Cᵢ₋₁ − tᵢ</span> إذا <span class="mono">tᵢ &lt; Cᵢ₋₁</span>، وإلا 0</td></tr>
+   <tr><td>e<sub>i</sub></td><td data-answer>الأحداث مرتبة بالزمن. e₀ بدء المحاكاة، e₁ وصول أول زبون</td></tr>
+   <tr><td>كيندال</td><td data-answer>A/B/m/K/L: توزيع الوصول، توزيع الخدمة، عدد المخدمات، الطول الأعظمي، حجم المجتمع. A/B/m إجبارية. M أسي، Er Erlang</td></tr>
+   <tr><td>التوزيعات</td><td data-answer>منتظم 1/(b − a)، أسي λe<sup>−λx</sup>، طبيعي، Erlang x<sup>n−1</sup>e<sup>−x/α</sup>/(α<sup>n</sup>(n−1)!)</td></tr>
+   <tr><td>Q(t) و B(t)</td><td data-answer>Q: عدد الزبائن بالرتل بدون المخدوم. B: 0 أو 1</td></tr>
+   <tr><td>الصندوق</td><td data-answer>System، System State (Server Status، Number in Queue، Time of Arrival، Time of Last Event)، Clock، Event List (A، D)، Statistical Counters (Number delayed، Total delay، Area Q، Area B)</td></tr>
+   <tr><td>المساحة</td><td data-answer>الجديدة = القديمة + (clock − Time of Last Event) × القيمة <b>السابقة</b></td></tr>
+   <tr><td>المقاييس</td><td data-answer>q̂ = Area Q / T(n)، û = Area B / T(n)، d̂ = Total delay / n</td></tr>
+   <tr><td>mm1.c</td><td data-answer>initialize، timing (أصغر زمن، 1.0e+29)، update_time_avg_stats، arrive، depart، report، expon = −mean·log(lcgrand(1)). num_events = 2، time_next_event[3]، D = 1.0e+30</td></tr>
+   <tr><td>8 ساعات</td><td data-answer>480 دقيقة، time_end، time_next_event[4]، num_events = 3، do-while (next_event_type != 3)، case 3: report()</td></tr>
+   <tr><td>uniform / دولاب الحظ</td><td data-answer>a + lcgrand(1)·(b − a). مصفوفة تراكمية آخرها 1، <span class="mono">for (i = 1; u >= prob_distrib[i]; ++i);</span></td></tr>
+   <tr><td>simlib</td><td data-answer>25 لائحة، 10 attributes float، 25 = event list. transfer buffer. list_file: FIRST 1، LAST 2، INCREASING 3، DECREASING 4 (مع list_rank). list_remove: FIRST، LAST. list_size عدد السجلات. maxatr ≥ 4</td></tr>
+   <tr><td>المراكمات</td><td data-answer>timest مستمرة (3 قيم)، sampst متقطعة (4 قيم: متوسط، عدد، أكبر، أصغر). filest(list): transfer[1] متوسط، [2] أكبر، [3] أصغر</td></tr>
+   <tr><td>Time-shared</td><td data-answer>Round-robin، q = 0.1، τ = 0.015. s ≥ q: q + τ، s &lt; q: s + τ. أحداث: وصول، انتهاء دورة معالجة، انتهاء المحاكاة. Queue و CPU: زمن الوصول وزمن التخديم</td></tr></tbody></table></div>
+</section>
+
+<section id="pairs" title="أزواج تتلخبط" group="الملخص">
+  <div class="tw"><table><thead><tr><th>هذا</th><th>مقابل هذا</th></tr></thead><tbody>
+   <tr><td>A<sub>i</sub>: زمن ما بين وصولين</td><td>t<sub>i</sub>: زمن الوصول نفسه (مجموع الـ A)</td></tr>
+   <tr><td>Inter arrival Times: نجمعها</td><td>arrival Times: نأخذها كما هي</td></tr>
+   <tr><td>Q(t): بالرتل فقط</td><td>عدد الزبائن بالنظام = Q + الذي يُخدم</td></tr>
+   <tr><td>المساحة بالقيمة السابقة</td><td>Number in Queue الجديد يُكتب بالصندوق الحالي</td></tr>
+   <tr><td>q̂ و û يُقسمان على T(n)</td><td>d̂ يُقسم على n</td></tr>
+   <tr><td>الوصول يفحص المخدم</td><td>المغادرة تفحص الرتل</td></tr>
+   <tr><td>D = ∞ بالبداية</td><td>A = t<sub>1</sub> بالبداية</td></tr>
+   <tr><td>mm1.c: while، num_events = 2، [3]</td><td>mm1alt.c: do-while، num_events = 3، [4]</td></tr>
+   <tr><td>1.0e+30 = ∞ للحدث</td><td>1.0e+29 = أكبر قيمة بالبحث في timing</td></tr>
+   <tr><td>exit(1): لائحة الأحداث فارغة</td><td>exit(2): overflow بالرتل</td></tr>
+   <tr><td>timest: مستمرة، 3 قيم</td><td>sampst: متقطعة، 4 قيم</td></tr>
+   <tr><td>filest: يرجع القيم في transfer</td><td>out_filest: يطبعها في ملف</td></tr>
+   <tr><td>list_size: كم سجل</td><td>list_rank: الترتيب على أي خاصية</td></tr>
+   <tr><td>list_file: إضافة من transfer</td><td>list_remove: حذف إلى transfer</td></tr>
+   <tr><td>event_schedule: إضافة حدث</td><td>event_cancel: حذف حدث</td></tr>
+   <tr><td>sampst(0.0) بـ simlib: لا يُحذف</td><td>delay = 0 في mm1.c: يُحذف بلا أثر</td></tr>
+   <tr><td>s ≥ q: q + τ</td><td>s &lt; q: s + τ</td></tr>
+   <tr><td>start_CPU_run: تابع عادي</td><td>end_CPU_run: حدث (2)</td></tr></tbody></table></div>
+</section>
+
+<section id="day" title="خطة يوم الامتحان" group="الامتحان">
+  <h3>سؤال Hand Simulation (15 علامة)</h3>
+  <ol class="prose"><li>اقرأ: هل المعطى A (ما بين الوصول) أم t؟ كم مخدم؟ متى تنتهي المحاكاة (n أو زمن)؟ هل t<sub>0</sub> ≠ 0؟</li>
+   <li>على المسودة: احسب t<sub>i</sub> لكل الزبائن. هذا يسهل لائحة الأحداث.</li>
+   <li>ارسم الصندوق الابتدائي: كل شيء 0، <span class="mono">A = t<sub>1</sub></span>، <span class="mono">D = ∞</span>.</li>
+   <li>لكل صندوق: اختر الأصغر من A و D ⇐ Clock. احسب المساحتين بالقيم <b>السابقة</b>. ثم طبّق فرع الحدث. حدّث Time of Last Event.</li>
+   <li>توقف عندما Number delayed = n. اكتب q̂ و û و d̂ بالقانون ثم الأرقام.</li></ol>
+  <h3>ارسم Q(t) و B(t)</h3>
+  <ol class="prose"><li>محور الزمن: كل أزمنة الأحداث من الصناديق بالترتيب.</li><li>Q من «Number in Queue» و B من «Server Status» لكل صندوق، ثابتة حتى الحدث التالي.</li><li>تحقق: المساحة تحت رسمتك = Area Q و Area B بالصندوق الأخير.</li></ol>
+  <h3>عدّل الكود</h3>
+  <ol class="prose"><li>حدد ماذا يتغير: شرط التوقف؟ التوزيع؟ آلية الرتل؟ عداد جديد؟</li><li>متحول جديد ⇐ عرّفه، صفّره في initialize، حدّثه بالتابع الصحيح، اطبعه في report.</li><li>حدث جديد ⇐ num_events، حجم time_next_event، case جديد، تهيئته.</li><li>لا تنسَ ملف الدخل (fscanf والقيم).</li></ol>
+  <h3>صح وخطأ</h3>
+  <p class="prose">إذا العبارة خاطئة: اكتب التصحيح كاملاً، «العلامة تأتي على تصحيح الخطأ». انتبه للأسماء: sampst، timest، INCREASING، list_size، list_rank.</p>
+</section>
+
+<section id="tfb" title="بنك صح وخطأ" group="الامتحان">
+  <p class="prose">عبارات من تأليفنا على محاور الملفات. إذا قلت «خطأ» صحّحها بصوتك قبل ما تشوف الشرح.</p>
+  <div id="tf"></div>
+</section>
+
+<section id="mock" title="امتحان تجريبي كتابي" group="الامتحان">
+  <p class="prose">امتحان من تأليفنا بنفس شكل الامتحان. حل على ورقة ومسودة، ثم صحح هنا. كل ضغطة على «سؤال جديد» تعطيك أرقاماً جديدة.</p>
+  <h3>السؤال الأول: Hand Simulation</h3><div id="m1"></div>
+  <h3>السؤال الثاني: ارسم منحنيي Q(t) و B(t)</h3><div id="m2"></div>
+  <h3>السؤال الثالث: عدّل الكود السابق</h3><div class="lab" id="m3"></div>
+  <h3>السؤال الرابع: صح أم خطأ</h3><div id="m4"></div>
+</section>
+
+<section id="mcq" title="اختبار سريع مؤتمت" group="الامتحان">
+  <p class="prose">20 سؤال اختيار من كل المادة لمراجعة سريعة. مدته 15 دقيقة.</p>
+  <div class="lab" id="ex"></div>
+</section>
+
+<script data>
+const DATA={
+why:[
+ ['اكتب خطوات حل سؤال المحاكاة اليدوية.','نحسب t من A. الصندوق الابتدائي: كل شيء 0، A = t₁، D = ∞. لكل حدث: نختار الأصغر من A و D، Clock = زمنه، نحدّث المساحتين بالقيم السابقة، نطبق فرع الوصول (فحص المخدم) أو المغادرة (فحص الرتل)، ونحدّث Time of Last Event. نتوقف عند Number delayed = n ونحسب q̂ و û و d̂.'],
+ ['ماذا تعدّل لتضيف عداداً جديداً للكود؟','تعرّفه كمتحول عام، تصفّره في initialize، تحدّثه بالتابع الذي يقع فيه الحدث (arrive أو depart)، وتطبعه في report.'],
+ ['ماذا تعدّل لتضيف حدثاً جديداً للكود؟','تزيد num_events، تكبّر time_next_event بواحد، تهيئ الحجرة الجديدة في initialize، وتضيف case جديداً في switch.']],
+quiz:[
+ ['sheet','d̂(n) =',['Total delay / n','Area Q / T(n)','Area B / n','T(n) / n'],0,'التأخير على العدد.'],
+ ['sheet','sampst يطبع:',['4 قيم','3 قيم','قيمة واحدة','قيمتين'],0,'متوسط، عدد، أكبر، أصغر.'],
+ ['pairs','1.0e+29 في الكود:',['أكبر قيمة بالبحث في timing','زمن حدث غير موجود','زمن النهاية','متوسط الخدمة'],0,'الحدث غير الموجود 1.0e+30.'],
+ ['pairs','exit(2) في mm1.c:',['overflow بالرتل','لائحة أحداث فارغة','نهاية طبيعية','خطأ بالملف'],0,'exit(1) للائحة الفارغة.'],
+ ['day','أول خطوة بسؤال المحاكاة:',['تحديد هل المعطى A أم t وعدد المخدمات وشرط النهاية','رسم Q(t)','حساب d̂','كتابة الكود'],0,'ثم حساب t.'],
+ ['day','لإضافة عداد جديد للكود:',['تعريف، تصفير في initialize، تحديث، طباعة في report','تعريف فقط','تعديل timing','زيادة num_events'],0,'أربع خطوات.'],
+ ['tfb','العبارة «Q(t) يشمل الزبون الذي يُخدم»:',['خاطئة','صحيحة','صحيحة مع مخدمين','صحيحة بـ LIFO'],0,'بغض النظر عن الذين يتم تخديمهم.'],
+ ['tfb','العبارة «list_size[list] يحدد رقم الخاصية للترتيب»:',['خاطئة: هذا list_rank','صحيحة','صحيحة للائحة 25','خاطئة: هذا maxatr'],0,'list_size عدد السجلات.'],
+ ['mock','عدد أسئلة شكل الامتحان حسب التجميعة:',['أربعة أنواع: صح وخطأ، Hand Simulation، تعديل كود، رسم Q و B','نوع واحد مؤتمت','كتابة الكود كاملاً','أسئلة نظرية فقط'],0,'الامتحان كتابي.'],
+ ['mock','سؤال Hand Simulation علامته حسب الملف:',['15 علامة','5','30','10'],0,'ودائماً يأتي.'],
+ ['mcq','في simlib لائحة الأحداث:',['25','1','2','10'],0,'مرتبة تصاعدياً.'],
+ ['mcq','Run Time عندما s < q:',['s + τ','q + τ','s','q'],0,'الـ Job يحتاج أقل من quantum.']],
+cards:[
+ ['خطوات الصندوق','الأصغر من A و D ⇐ Clock، المساحات بالقيم السابقة، فرع الحدث، Time of Last Event'],
+ ['عداد جديد بالكود','تعريف، تصفير، تحديث، طباعة'],
+ ['حدث جديد بالكود','num_events، حجم time_next_event، تهيئة، case'],
+ ['أنواع أسئلة الامتحان','صح وخطأ، Hand Simulation، عدّل الكود، ارسم Q و B']]};
+</script>
+
+<script widgets>
+const TFI=[
+ ['حالة النظام State of system هي مجموعة المتحولات التي توصف النظام ضمن لحظة زمنية معينة.',true,'تعريف الملف حرفياً.'],
+ ['Attribute هو أي حدث يغيّر من حالة النظام.',false,'هذا تعريف Event. الـ Attribute خاصية لكيان.'],
+ ['من محاسن المحاكاة أنها لا تحتوي على أي نسبة خطأ.',false,'من مساوئها أنها تحتوي على نسبة خطأ تكون مقبولة أو مرفوضة بحسب النظام.'],
+ ['المخدم والزبائن ثوابت في أي نظام.',false,'ليسوا ثوابت، يتم تحديدهم حسب ناحية دراسة النظام.'],
+ ['معظم أنظمة الأرتال تعمل بمبدأ FIFO.',true,'مثل MTN و Syriatel.'],
+ ['نأخذ المتوسط في مقاييس الأداء لأن جميع الأزمنة عشوائية.',true,'جواب «علّل».'],
+ ['`Aᵢ` هو زمن وصول الزبون i.',false,'`Aᵢ` زمن ما بين الوصول: `tᵢ − tᵢ₋₁`. زمن الوصول `tᵢ`.'],
+ ['إذا `tᵢ ≥ Cᵢ₋₁` والرتل فارغ فإن `Dᵢ = 0`.',true,'المخدم فارغ عند وصوله.'],
+ ['`Cᵢ = tᵢ + Dᵢ + Sᵢ`.',true,'الوصول + الانتظار + الخدمة.'],
+ ['في صيغة كيندال K و L إجبارية.',false,'A/B/m إجبارية، K/L اختيارية وغيابها يعني ∞.'],
+ ['في M/M/6/10/20 العدد 20 هو حجم المجتمع.',true,'A/B/m/K/L.'],
+ ['الرمز Er في صيغة كيندال يعني التوزيع الأسي.',false,'Er توزيع Erlang. الأسي M.'],
+ ['متوسط التوزيع الأسي `λe^(−λx)` هو `1/λ`.',true,'مثلاً `λ = 2` ⇐ 0.5.'],
+ ['توزيع Erlang هو مجموع أكثر من توزيع أسي.',true,'n عدد التوزيعات الأسية.'],
+ ['في الحالة الابتدائية للصندوق تكون D = 0.',false,'D = ∞ لأننا لا نعرف متى المغادرة والحدث الأول حتماً وصول.'],
+ ['المساحة تحت Q(t) تُحسب بعدد الزبائن في الرتل في الحالة السابقة.',true,'القيمة ثابتة طوال الفترة منذ الحدث السابق.'],
+ ['`d̂(n) = Area Under Q(t) / T(n)`.',false,'هذا `q̂(n)`. `d̂(n) = Total delay / n`.'],
+ ['عند مغادرة والرتل فارغ يتحول المخدم إلى Idle و D = ∞.',true,'فرع «فارغ» للمغادرة.'],
+ ['Number delayed يزيد عند كل حدث وصول.',false,'يزيد فقط عند وصول لمخدم فارغ، أو مغادرة والرتل غير فارغ.'],
+ ['إذا أعطى السؤال arrival Times يجب جمعها تراكمياً.',false,'نجمع Inter arrival Times. أما arrival Times فتؤخذ كما هي.'],
+ ['مع مخدمين وكلاهما مشغول: الانتظار = أصغر زمن مغادرة − زمن الوصول.',true,'`D₅ = C₃ − t₅` بمثال الملف.'],
+ ['في mm1.c الحجرة time_next_event[0] تمثل حدث الوصول.',false,'الحجرة 0 مهملة، 1 وصول، 2 مغادرة.'],
+ ['timing() يضع الحدث ذو الزمن الأقل في sim_time ونوعه في next_event_type.',true,'وظيفة timing.'],
+ ['update_time_avg_stats() تُستدعى بعد arrive() أو depart().',false,'تُستدعى قبلها، بعد timing()، لتحسب المساحة بالحالة السابقة.'],
+ ['`expon(mean)` يرجع `-mean * log(lcgrand(1))`.',true,'X = −β ln U.'],
+ ['حجم time_arrival هو Q_LIMIT + 1 لأن C تبدأ المصفوفات من 0.',true,'ونبدأ المحاكاة من 1.'],
+ ['في مثال 8 ساعات نستخدم while (sim_time < time_end).',false,'نضيف حدث نهاية (الحجرة 3) و do {...} while (next_event_type != 3) لأن الزمن عشوائي لا يتوقف بالضبط عند 480.'],
+ ['في مثال 8 ساعات num_events = 3.',true,'وصول، مغادرة، نهاية المحاكاة.'],
+ ['`uniform(a, b) = a + lcgrand(1) * (b − a)`.',true,'عند 0 نحصل a وعند 1 نحصل b.'],
+ ['آخر عنصر في مصفوفة الاحتمالات التراكمية يساوي 0.1.',false,'يساوي 1: مجموع كل الاحتمالات.'],
+ ['تحتوي simlib على 25 لائحة وكل سجل فيه على الأكثر 10 attributes من نوع float.',true,'من الملف.'],
+ ['اللائحة 1 في simlib مخصصة دائماً لـ event list.',false,'event list هي اللائحة 25.'],
+ ['يمكن الإضافة مباشرة على لوائح simlib بدون transfer.',false,'لا يمكن الإضافة أو الحذف المباشر، نستخدم transfer.'],
+ ['list_file(LAST, list) تضيف السجل في نهاية اللائحة.',true,'option = 2.'],
+ ['عند استخدام INCREASING يجب ضبط list_rank[list] أولاً.',true,'على أي خاصية نرتب.'],
+ ['list_remove يحذف السجل وينسخ خصائصه إلى transfer.',true,'لنقرأها بعد الحذف.'],
+ ['أقل قيمة لـ maxatr هي 1.',false,'أقل قيمة 4، وأعلى قيمة 10.'],
+ ['timest يراكم البيانات المتقطعة.',false,'timest للمستمرة، sampst للمتقطعة.'],
+ ['event_cancel(event_type) يحذف أول حدث في لائحة الأحداث يحمل النوع event_type.',true,'ويضع الخصائص في transfer.'],
+ ['يمكن حذف sampst(0.0, SAMPST_DELAYS) من كود simlib بلا أثر.',false,'العداد الداخلي لـ sampst يحتاجه، وإلا يصير المتوسط خاطئاً.'],
+ ['init_simlib يصفر ساعة المحاكاة ويضبط list_rank[25] = 1.',true,'ويحجز الذاكرة ويصفر المراكمات.'],
+ ['في الحاسوب المشترك: إذا `s ≥ q` فإن `Run Time = s + τ`.',false,'`Run Time = q + τ`. أما `s + τ` فعندما `s < q`.'],
+ ['زمن التبديل τ في المسألة 0.015 ثانية.',true,'و `q = 0.1`.'],
+ ['أحداث الحاسوب المشترك أربعة: وصول، خدمة، مغادرة، نهاية.',false,'ثلاثة: وصول، انتهاء دورة معالجة جزئية، انتهاء المحاكاة.'],
+ ['زمن الاستجابة يُراكم بمراكم متقطع sampst.',true,'قيمة لكل Job.'],
+ ['start_CPU_run هو حدث رقم 2.',false,'تابع عادي، الحدث 2 هو EVENT_END_CPU_RUN.']];
+TF($('#tf'),TFI);TF($('#m4'),TFI,{n:10});
+HandDrill($('#m1'),{n:5});QBDraw($('#m2'),{preset:QS.gen({n:4})});
+const MODS=[
+ ['عدّل الكود السابق (mm1.c) بحيث تنتهي المحاكاة بعد 4 ساعات من بدايتها، والأزمنة بالدقائق.','<ul><li>4 ساعات = 240 دقيقة: <span class="mono">mm1alt.in = 1 0.5 240</span>.</li><li>نحذف <span class="mono">num_delays_required</span> ونضيف <span class="mono">float time_end</span>.</li><li><span class="mono">time_next_event[4]</span> و <span class="mono">num_events = 3</span>.</li><li><span class="mono">fscanf(infile, "%f %f %f", &amp;mean_interarrival, &amp;mean_service, &amp;time_end);</span></li><li>في initialize: <span class="mono">time_next_event[3] = time_end;</span></li><li><span class="mono">do { timing(); update_time_avg_stats(); switch (...) { case 1: ... case 2: ... case 3: report(); break; } } while (next_event_type != 3);</span></li></ul>'],
+ ['عدّل الكود السابق ليصبح التخديم وفق LIFO.','<p>في depart فقط:</p><pre class="code">--num_in_q;\ndelay = sim_time - time_arrival[num_in_q + 1];\ntotal_of_delays += delay;\n++num_custs_delayed;\ntime_next_event[2] = sim_time + expon(mean_service);\n/* نحذف حلقة الإزاحة */</pre>'],
+ ['عدّل الكود السابق ليطبع أطول طول وصل له الرتل.','<pre class="code">int max_q;               /* initialize: max_q = 0; */\n/* arrive بعد ++num_in_q */\nif (num_in_q > max_q)\n    max_q = num_in_q;\n/* report */\nfprintf(outfile, "Maximum queue length%10d\\n", max_q);</pre>'],
+ ['عدّل الكود السابق لتكون أزمنة ما بين الوصول وأزمنة الخدمة منتظمة بين [a, b].','<pre class="code">float uniform(float a, float b)\n{\n    return a + lcgrand(1) * (b - a);\n}</pre><p>ونستبدل كل <span class="mono">expon(...)</span> بـ <span class="mono">uniform(a, b)</span> (في initialize و arrive و depart) ونضيف النموذج الأولي.</p>'],
+ ['عدّل الكود السابق ليحسب عدد الزبائن الذين لم ينتظروا أبداً (delay = 0).','<pre class="code">int num_zero;            /* initialize: num_zero = 0; */\n/* arrive، فرع else (المخدم فارغ) */\n++num_zero;\n/* report */\nfprintf(outfile, "Customers with no delay%8d\\n", num_zero);</pre><p class="small">الزبون الذي يدخل من الرتل في depart قد يكون انتظاره 0 فقط إذا وصل ودخل بنفس اللحظة، وهذا لا يحدث مع أزمنة عشوائية.</p>'],
+ ['عدّل الكود السابق: الرتل يتسع 5 زبائن فقط، ومن يجده ممتلئاً يغادر. اطبع عددهم.','<pre class="code">int num_lost;            /* initialize: num_lost = 0; */\nif (server_status == BUSY)\n{\n    if (num_in_q == 5)\n    {\n        ++num_lost;\n        return;\n    }\n    ++num_in_q;\n    time_arrival[num_in_q] = sim_time;\n}</pre>'],
+ ['بمكتبة simlib: عدّل كود M/M/1 ليخدم الزبائن حسب الأولوية (نوع الزبون atr 2، الأصغر أولاً).','<pre class="code">transfer[1] = sim_time;\ntransfer[2] = type;          /* نوع الزبون */\nlist_rank[LIST_QUEUE] = 2;   /* مرة واحدة بعد init_simlib */\nlist_file(INCREASING, LIST_QUEUE);</pre><p class="small">ولا تنسَ maxatr ≥ 4. وجدول اللوائح: Queue 1: Arrival time، نوع الزبون.</p>']];
+const m3=$('#m3');let mi=0;const showM=()=>{const[q,a]=MODS[mi];m3.innerHTML=`<div class="lab-h"><span class="ttl">تمرين ${mi+1} من ${MODS.length}</span><span class="spacer"></span><button class="btn" data-nx>تمرين آخر</button></div><p class="qq">${q}</p><p class="small muted">اكتب التعديل على ورقة، ثم افتح الحل.</p><details><summary>الحل النموذجي</summary>${a}</details>`;$('[data-nx]',m3).onclick=()=>{mi=(mi+1)%MODS.length;showM()}};showM();
+const BANK=[
+ FQ('عملي 1','Event هو:',['أي حدث يغيّر من حالة النظام','خاصية لكيان','تمثيل مجرد','مجموعة كائنات'],'مثل وصول عميل.'),
+ FQ('عملي 1','tᵢ = 4.0 و Cᵢ₋₁ = 4.9، Dᵢ =',['0.9','0','4.9','8.9'],'Cᵢ₋₁ − tᵢ.'),
+ FQ('عملي 1','في A/B/m/K/L، m هو:',['عدد المخدمات على التوازي','الطول الأعظمي','حجم المجتمع','توزيع الخدمة'],'A/B/m إجبارية.'),
+ FQ('عملي 1','تابع كثافة التوزيع المنتظم:',['1/(b − a)','λe^(−λx)','(b − a)','a/b'],'لقيم بين a و b.'),
+ FQ('عملي 1','B(t) يساوي 1 عندما:',['المخدم مشغول','الرتل فيه زبون','وصل زبون','دائماً'],'0 متاح، 1 مشغول.'),
+ FQ('عملي 2','في حدث وصول والمخدم فارغ:',['نحسب زمن خروج الزبون ونزيد Number delayed والمخدم = 1','نزيد الرتل','D = ∞','نزيح الرتل'],'فرع فارغ.'),
+ FQ('عملي 2','الصندوق السابق: clock = 1.6، Q = 1، Area Q = 0. الحدث التالي 2.1. Area Q =',['0.5','1','0','2.1'],'0 + 0.5 × 1.'),
+ FQ('عملي 2','q̂(n) =',['Area Q / T(n)','Total delay / n','Area B / T(n)','n / T(n)'],'متوسط عدد الزبائن بالرتل.'),
+ FQ('عملي 2','بالبداية D =',['∞','0','t₁','S₁'],'الحدث الأول وصول.'),
+ FQ('عملي 3','num_events في mm1.c:',['2','3','1','1000'],'وصول ومغادرة.'),
+ FQ('عملي 3','بعد timing() مباشرة يُستدعى:',['update_time_avg_stats()','arrive()','report()','initialize()'],'المساحة قبل تغيير الحالة.'),
+ FQ('عملي 3','لـ 8 ساعات ملف الدخل:',['1 0.5 480','1 0.5 8','1 0.5 1000','480 0.5 1'],'نوحد الوحدات.'),
+ FQ('عملي 3','random_integer يرجع i عندما:',['u < prob_distrib[i] لأول مرة','u = 1','i = 1 دائماً','u > 1'],'for (i = 1; u >= prob_distrib[i]; ++i);'),
+ FQ('عملي 3','time_next_event[2] = 1.0e+30 يعني:',['لا يوجد حدث مغادرة','المغادرة الآن','الوصول التالي','خطأ'],'∞.'),
+ FQ('عملي 4','list_file(FIRST, LIST_SERVER) في simlib:',['تجعل المخدم مشغولاً بسجل وهمي','تفرغ المخدم','تضيف زبوناً للرتل','تحذف حدثاً'],'list_size[2] يصير 1.'),
+ FQ('عملي 4','المراكم المناسب للانتظار في الرتل:',['sampst','timest','filest','list_rank'],'متقطع.'),
+ FQ('عملي 4','option = 4 في list_file:',['DECREASING','INCREASING','LAST','FIRST'],'تنازلي حسب list_rank.'),
+ FQ('عملي 4','الحاسوب المشترك: s = 0.3، q = 0.1، τ = 0.015، Run Time لأول دورة:',['0.115','0.315','0.1','0.3'],'s ≥ q.'),
+ FQ('عملي 4','attributes لائحة CPU في الحاسوب المشترك:',['زمن الوصول وزمن التخديم','Event time و type','لا شيء','نوع الطرفية'],'كالرتل.'),
+ FQ('عملي 4','filest(LIST_CPU) يعطي في transfer[1]:',['متوسط مشغولية الـ CPU','عدد الـ Jobs','زمن الاستجابة','أكبر طول رتل'],'المتوسط الزمني لعدد السجلات.')];
+Exam($('#ex'),{mk:()=>shuffle(BANK),key:'mcq',mins:15,intro:'20 سؤالاً. «تدريب» يصحح بعد كل سؤال.'});
+</script>
