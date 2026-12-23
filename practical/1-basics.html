@@ -451,6 +451,13 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
 .qbw{overflow-x:auto}.qbw .qbc{min-width:540px}.fx{white-space:nowrap}
 .qbw{direction:ltr}
 .toa:has(.tsv){height:auto;line-height:16px;padding:2px 0}.toa .tsv{display:block;font-size:10.5px;font-weight:400;color:var(--muted)}
+.ft th,.ft td{text-align:center;padding:6px 7px;font-variant-numeric:tabular-nums}.ft th{font-size:12px;line-height:1.35}.ft td{white-space:nowrap}
+.ft input{width:62px;font:500 14px var(--f-mono);padding:4px 5px;border:1px solid var(--ctl);border-radius:6px;background:var(--surface);color:var(--text);text-align:center}
+.ft input.ok{border-color:var(--ok);background:var(--ok-soft)}.ft input.no{border-color:var(--bad);background:var(--bad-soft)}
+.fsy{display:inline-flex;gap:3px;align-items:center}.fsy i{width:14px;height:12px;border:1.5px solid var(--text)}.fsy b{width:11px;height:11px;border:1.5px solid var(--text);border-radius:50%}.fsy i.on{background:var(--accent)}
+.evl{display:grid;gap:6px}.evo{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.evo input{margin-top:6px}.evo small{grid-column:2;color:var(--muted)}.evo small:empty{display:none}
+.evo.ok{border-color:var(--ok);background:var(--ok-soft)}.evo.no{border-color:var(--bad);background:var(--bad-soft)}
+.bx-why:empty{display:none}
 
 </style>
 </head>
@@ -733,7 +740,7 @@ const codeRuns=t=>{const out=[];
   for(const m of t.matchAll(/[!-~−]+(?: [!-~−]+)*/g)){let at=m.index;
     for(const piece of m[0].split(/(?<=[\w)][.:;!?]) (?=\S)/)){let s=piece,i=at;at+=piece.length+1;
       for(let p=null;p!==s;){p=s;
-        const lead=s.match(/^(?:[,:;"'!?\s]+|[=+*\/−-] +)/)||(s[0]==='('&&!(s.includes(')')&&s.indexOf(')')<s.length-1)&&['(']);
+        const lead=s.match(/^(?:[,:;"'!?\s]+|\.+ +|[=+*\/−-] +)/)||(s[0]==='('&&!(s.includes(')')&&s.indexOf(')')<s.length-1)&&['(']);
         if(lead){s=s.slice(lead[0].length);i+=lead[0].length}
         s=s.replace(/(?: [=(]|[,:"'!?\s])+$/,'').replace(/\($/,'');
         if(/\.$/.test(s)&&!/(^|[\s\/])\.+$/.test(s))s=s.slice(0,-1);
@@ -927,7 +934,8 @@ function miniGame(host,scoreEl,items,optsFor){let order=shuffle(items),i=0,sc=0,
 const QS=(()=>{
 const INF=1e30,r=x=>Math.round(x*1e6)/1e6;
 const f=(x,d=3)=>x==null?'':x>=1e29?'∞':String(+(+x).toFixed(d));
-function sim({A,S,t0=0,servers=1,stop={delays:6},disc='FIFO',qlimit=100,svc='cust'}){
+function sim({A,S,t0=0,servers=1,stop={delays:6},disc='FIFO',qlimit=100,svc='cust',pr}){
+  /* disc 'PRI': pr[i] is the rank of customer i+1, 1 goes first, FIFO inside one rank */
   /* svc 'cust': S[i] belongs to customer i (hand simulation). 'start': next S when a service starts (what expon() does in mm1.c) */
   let iS=0;const gS=id=>svc==='start'?S[iS]:S[id-1],tS=()=>{if(svc==='start')iS++};
   const c=servers,st=Array(c).fill(0),inS=Array(c).fill(0),D=Array(c).fill(INF),aB=Array(c).fill(0),custs=[],steps=[];
@@ -947,13 +955,13 @@ function sim({A,S,t0=0,servers=1,stop={delays:6},disc='FIFO',qlimit=100,svc='cus
     if(type==='end'){snap(info);break}
     if(type==='arr'){const id=Aid;custs[id]={id,t:clock,A:A[id-1]};info.id=id;An=ia<A.length?r(clock+A[ia++]):INF;Aid=id+1;
       const free=st.indexOf(0);
-      if(free<0){q.push(disc==='LSF'||disc==='SSF'?{id,t:clock,s:S[id-1]}:{id,t:clock});info.branch='busy';if(q.length>qlimit){err='overflow';snap(info);break}}
+      if(free<0){q.push(disc==='LSF'||disc==='SSF'?{id,t:clock,s:S[id-1]}:disc==='PRI'?{id,t:clock,p:pr[id-1]}:{id,t:clock});info.branch='busy';if(q.length>qlimit){err='overflow';snap(info);break}}
       else{const sv=gS(id);if(sv==null){err=`زمن خدمة الزبون ${id} غير معطى`;snap(info);break}tS();
         st[free]=1;inS[free]=id;nd++;Object.assign(custs[id],{start:clock,D:0,S:sv,server:free});D[free]=r(clock+sv);custs[id].C=D[free];info.branch='idle';info.k=free}}
     else{const id=inS[k];custs[id].done=clock;info.id=id;info.k=k;
       if(!q.length){st[k]=0;inS[k]=0;D[k]=INF;info.branch='empty'}
       else{let x;if(disc==='LIFO')x=q.pop();else if(disc==='LSF'||disc==='SSF'){/* longest or shortest service first; a tie goes to the earlier arrival */
-          let b=0;for(let i=1;i<q.length;i++){const a=S[q[i].id-1],o=S[q[b].id-1];if(disc==='LSF'?a>o:a<o)b=i}x=q.splice(b,1)[0]}else x=q.shift();const sv=gS(x.id);if(sv==null){err=`زمن خدمة الزبون ${x.id} غير معطى`;snap(info);break}tS();
+          let b=0;for(let i=1;i<q.length;i++){const a=S[q[i].id-1],o=S[q[b].id-1];if(disc==='LSF'?a>o:a<o)b=i}x=q.splice(b,1)[0]}else if(disc==='PRI'){let b=0;for(let i=1;i<q.length;i++)if(q[i].p<q[b].p)b=i;x=q.splice(b,1)[0]}else x=q.shift();const sv=gS(x.id);if(sv==null){err=`زمن خدمة الزبون ${x.id} غير معطى`;snap(info);break}tS();
         const d=r(clock-x.t);td=r(td+d);nd++;inS[k]=x.id;Object.assign(custs[x.id],{start:clock,D:d,S:sv,server:k});D[k]=r(clock+sv);custs[x.id].C=D[k];
         info.branch='next';info.next=x.id;info.delay=d}}
     snap(info);if(ev>600){err='too long';break}}
@@ -978,6 +986,29 @@ function rr({jobs,q=0.1,swap=0.015,need}){need=need||jobs.length;const steps=[],
         if(done>=need)say+=' عدد الـ Jobs المطلوب اكتمل: نهاية المحاكاة.';else if(queue.length)say+=' الرتل غير فارغ: '+start()}}
     snap({type:e.type,id:e.id,say})}
   return{steps,resp}}
+/* two servers in series, each with its own FIFO queue, end event at `time` (2020-2021 paper). Ties: arrival, then D1, then D2, then end */
+function tandem({A,S1,S2,time}){const steps=[],S=[S1,S2];let clock=0,last=0,ia=0,An=r(A[0]),next=1;const st=[0,0],inS=[0,0],D=[INF,INF],q=[[],[]],nd=[0,0],td=[0,0],aQ=[0,0];
+  const snap=o=>steps.push({...o,clock,last,st:[...st],inS:[...inS],D:[...D],A:An,E:time,q:q.map(x=>x.map(y=>({...y}))),nd:[...nd],td:[...td],aQ:[...aQ]});
+  const begin=(k,id,t)=>{const d=r(clock-t);st[k]=1;inS[k]=id;nd[k]++;td[k]=r(td[k]+d);D[k]=r(clock+S[k][id-1]);return d};
+  const join=(k,id,acts)=>{if(st[k]){q[k].push({id,t:clock});acts.push({k,act:'queue',id})}else{begin(k,id,clock);acts.push({k,act:'start',id,d:0})}};
+  snap({type:'init',acts:[]});
+  for(let g=0;g<400;g++){let m=An,type='arr',k=-1;for(let j=0;j<2;j++)if(D[j]<m){m=D[j];type='dep';k=j}if(time<m){m=time;type='end'}
+    const old={prevQ:q.map(x=>x.length),prevAQ:[...aQ],prevLast:last};for(let j=0;j<2;j++)aQ[j]=r(aQ[j]+q[j].length*(m-last));clock=m;last=m;const acts=[];
+    if(type==='end'){snap({type,acts,...old});break}
+    let id;if(type==='arr'){id=next++;ia++;An=ia<A.length?r(clock+A[ia]):INF;join(0,id,acts)}
+    else{id=inS[k];if(k===0)join(1,id,acts);else acts.push({k,act:'leave',id});
+      if(q[k].length){const x=q[k].shift(),d=begin(k,x.id,x.t);acts.push({k,act:'start',id:x.id,d,from:x.t})}else{st[k]=0;inS[k]=0;D[k]=INF;acts.push({k,act:'idle'})}}
+    snap({type,k,id,acts,...old})}
+  return{steps,T:time,nd,td,aQ,d:nd.map((n,j)=>n?td[j]/n:0),qh:aQ.map(x=>x/time)}}
+/* random problem for one queue discipline: no ties, and the discipline changes the result compared with FIFO */
+function genDisc({n=4,disc='FIFO',t0=0}={}){const R=(a,b)=>(a+Math.floor(Math.random()*(b-a+1)))/10;
+  for(let k=0;k<3000;k++){const A=Array.from({length:n+3},()=>R(1,5)),S=Array.from({length:n+3},()=>R(1,9)),pr=A.map(()=>Math.random()<.4?1:2),o={A,S,t0,disc,stop:{delays:n}};if(disc==='PRI')o.pr=pr;
+    const s=sim(o);if(s.err||s.td<=0||s.steps.length>9)continue;const ts=s.steps.slice(1).map(x=>x.clock);if(new Set(ts).size!==ts.length||s.steps.some(x=>x.D.includes(x.A)))continue;
+    if(s.steps.some(x=>x.q.length>3))continue;
+    if((disc==='LSF'||disc==='SSF')&&new Set(S).size!==S.length)continue;
+    if(disc!=='FIFO'){const f0=sim({...o,disc:'FIFO'});if(f0.custs.every((c,i)=>!c||(s.custs[i]&&c.start===s.custs[i].start)))continue}
+    return o}
+  return{A:[0.2,0.2,0.4,0.6,0.5],S:[0.5,0.3,0.2,0.4,0.6],t0,disc,pr:[2,2,1,2,1],stop:{delays:n}}}
 /* random problem: interarrivals and services with one decimal, no two events at the same time, at least one wait */
 function gen({n=4,servers=1,stop}={}){const R=(a,b)=>(a+Math.floor(Math.random()*(b-a+1)))/10;
   for(let k=0;k<400;k++){const A=Array.from({length:n+3},()=>R(1,18)),S=Array.from({length:n+2},()=>R(2,25));const o={A,S,servers,stop:stop||{delays:n}};const s=sim(o);
@@ -985,7 +1016,7 @@ function gen({n=4,servers=1,stop}={}){const R=(a,b)=>(a+Math.floor(Math.random()
     const times=[...s.steps.map(x=>x.A),...s.steps.flatMap(x=>x.D)].filter(x=>x<1e29);if(s.steps.some(x=>x.D.includes(x.A)))continue;
     if(!s.steps.some(x=>x.type==='dep'&&x.branch==='empty')&&Math.random()<.7)continue;return o}
   return{A:[0.4,1.2,0.5,1.7,0.2,1.6,0.2,1.4,1.9],S:[2,0.7,0.2,1.1,3.7,0.6],servers:1,stop:{delays:6}}}
-return{sim,table,rr,gen,f,r,evName,INF}})();
+return{sim,table,rr,gen,genDisc,tandem,f,r,evName,INF}})();
 
 /* Queueing course widgets. They use core.js (QS) and the page engine ($, $$, esc, shuffle, Seg, store).
    BoxSim    : the hand-simulation box of lecture 2, step by step, with a predict mode and live Q(t), B(t).
@@ -1046,7 +1077,7 @@ function stepWhy(res,k,P){const s=res.steps[k],c=res.servers,p=res.steps[k-1],sn
     if(s.branch==='idle'){path=['وصول','فحص السيرفر','فارغ'];h+=`<p>المخدم${sn(s.k)} <b>فارغ</b> ⇐ تأخير الزبون ${s.id} = 0، ${M(`Number delayed = ${s.nd}`)}، ${M(`Server${sn(s.k)} = 1`)}، و ${M(`D${c>1?s.k+1:''} = ${fq(s.clock)} + S<sub>${s.id}</sub> = ${fq(s.clock)} + ${fq(P.S[s.id-1])} = <b>${fq(s.D[s.k])}</b>`)}.</p>`}
     else{path=['وصول','فحص السيرفر','مشغول'];h+=`<p>${c>1?'كل المخدمات':'المخدم'} <b>مشغول</b> ⇐ ${M(`Number in Queue = ${s.q.length}`)}، ونخزن زمن الوصول ${fq(s.clock)} آخر Time of Arrival. الـ D لا يتغير.</p>`}}
   else if(s.type==='dep'){if(s.branch==='empty'){path=['مغادرة','فحص الرتل','فارغ'];h+=`<p>الرتل <b>فارغ</b> ⇐ ${M(`Server${sn(s.k)} = 0`)} و ${M(`D${c>1?s.k+1:''} = ∞`)}. العدادات لا تتغير.</p>`}
-    else{const x=p.q.find(y=>y.id===s.next),D=P.disc||'FIFO',who=D==='LIFO'?'آخر زبون دخل الرتل (LIFO)':D==='LSF'?'الزبون صاحب أكبر زمن خدمة بالرتل':D==='SSF'?'الزبون صاحب أصغر زمن خدمة بالرتل':'أول زبون بالرتل';path=['مغادرة','فحص الرتل','مشغول'];h+=`<p>الرتل <b>فيه زبائن</b> ⇐ ${who} (الزبون ${s.next}، وصل ${fq(x.t)}${x.s!=null?`، خدمته ${fq(x.s)}`:''}) يدخل الخدمة:</p><ul><li>تأخيره ${M(`= ${fq(s.clock)} − ${fq(x.t)} = ${fq(s.delay)}`)} ⇐ ${M(`Total delay = ${fq(p.td)} + ${fq(s.delay)} = <b>${fq(s.td)}</b>`)}</li><li>${M(`Number delayed = <b>${s.nd}</b>`)}، ${M(`Number in Queue = <b>${s.q.length}</b>`)} ونشيله من الرتل.</li><li>${M(`D${c>1?s.k+1:''} = ${fq(s.clock)} + S<sub>${s.next}</sub> = ${fq(s.clock)} + ${fq(P.S[s.next-1])} = <b>${fq(s.D[s.k])}</b>`)}</li></ul>`}}
+    else{const x=p.q.find(y=>y.id===s.next),D=P.disc||'FIFO',who=D==='LIFO'?'آخر زبون دخل الرتل (LIFO)':D==='LSF'?'الزبون صاحب أكبر زمن خدمة بالرتل':D==='SSF'?'الزبون صاحب أصغر زمن خدمة بالرتل':D==='PRI'?'أقدم زبون من النوع صاحب الأولوية':'أول زبون بالرتل';path=['مغادرة','فحص الرتل','مشغول'];h+=`<p>الرتل <b>فيه زبائن</b> ⇐ ${who} (الزبون ${s.next}، وصل ${fq(x.t)}${x.s!=null?`، خدمته ${fq(x.s)}`:''}) يدخل الخدمة:</p><ul><li>تأخيره ${M(`= ${fq(s.clock)} − ${fq(x.t)} = ${fq(s.delay)}`)} ⇐ ${M(`Total delay = ${fq(p.td)} + ${fq(s.delay)} = <b>${fq(s.td)}</b>`)}</li><li>${M(`Number delayed = <b>${s.nd}</b>`)}، ${M(`Number in Queue = <b>${s.q.length}</b>`)} ونشيله من الرتل.</li><li>${M(`D${c>1?s.k+1:''} = ${fq(s.clock)} + S<sub>${s.next}</sub> = ${fq(s.clock)} + ${fq(P.S[s.next-1])} = <b>${fq(s.D[s.k])}</b>`)}</li></ul>`}}
   else h+='<p>حدث نهاية المحاكاة: نحسب المقاييس ونطبع التقرير.</p>';
   if(path.length)h=`<div class="fpath">${['الحدث',...path].map((x,i)=>`<span class="${i===path.length?'on':''}">${x}</span>`).join('<i>←</i>')}</div>`+h;
   if(k===res.steps.length-1){const n=res.nd,T=res.T-(P.t0||0);h+=`<div class="co exam"><span class="t">انتهت المحاكاة${P.stop&&P.stop.delays?` لأن Number delayed = ${n}`:''}</span>
@@ -1104,7 +1135,7 @@ function CTable(host,{A,S,t0=0,servers=1,n,fmt,practice=false,title='جدول ا
     else{const fr=[];for(let k=0;k<servers;k++){const last=rows.slice(0,i).filter(x=>x.server===k).pop();fr.push(last?last.C:t0)}const m=Math.min(...fr);why.D=m>r.t?`كل المخدمات مشغولة (أقرب مغادرة ${F(m)}) ⇐ D${i+1} = ${F(m)} − ${F(r.t)} = ${fq(r.D)}`:`يوجد مخدم فارغ ⇐ D${i+1} = 0 (المخدم ${r.server+1})`}
     why.C=`C${i+1} = t${i+1} + D${i+1} + S${i+1} = ${F(r.t)} + ${fmt==='hm'?r.D+' min':fq(r.D)} + ${fmt==='hm'?r.S+' min':fq(r.S)} = ${F(r.C)}`;return why};
   const draw=(show)=>{host.innerHTML=`<div class="lab-h"><span class="ttl">${title}</span><span class="spacer"></span>${practice?'<button class="btn pri" data-ck>تحقق</button><button class="btn quiet" data-sh>اعرض الحل</button>':''}</div>
-   <div class="tw"><table class="ct" dir="ltr"><thead><tr><th>i</th><th>A<sub>i</sub></th><th>S<sub>i</sub></th><th>t<sub>i</sub></th><th>D<sub>i</sub></th><th>C<sub>i</sub></th>${servers>1?'<th>server</th>':''}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${r.i}</td><td>${fmt==='hm'?r.A+' min':fq(r.A)}</td><td>${fmt==='hm'?r.S+' min':fq(r.S)}</td>${['t','D','C'].map(k=>`<td>${practice&&!show?`<input data-c="${i}${k}" autocomplete="off">`:(k==='D'&&fmt==='hm'?r.D+' min':F(r[k]))}</td>`).join('')}${servers>1?`<td>${practice&&!show?'':r.server+1}</td>`:''}</tr>`).join('')}</tbody></table></div>
+   <div class="tw" dir="ltr"><table class="ct" dir="ltr"><thead><tr><th>i</th><th>A<sub>i</sub></th><th>S<sub>i</sub></th><th>t<sub>i</sub></th><th>D<sub>i</sub></th><th>C<sub>i</sub></th>${servers>1?'<th>server</th>':''}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${r.i}</td><td>${fmt==='hm'?r.A+' min':fq(r.A)}</td><td>${fmt==='hm'?r.S+' min':fq(r.S)}</td>${['t','D','C'].map(k=>`<td>${practice&&!show?`<input data-c="${i}${k}" autocomplete="off">`:(k==='D'&&fmt==='hm'?r.D+' min':F(r[k]))}</td>`).join('')}${servers>1?`<td>${practice&&!show?'':r.server+1}</td>`:''}</tr>`).join('')}</tbody></table></div>
    <details class="small" ${show&&!practice?'':''}><summary>طريقة الحساب لكل زبون</summary><ol class="ctw">${rows.map((r,i)=>{const w=ex(r,i);return`<li dir="ltr"><div>${w.t}</div><div>${w.D}</div><div>${w.C}</div></li>`}).join('')}</ol></details><div class="small" data-sc></div>`;
    if(practice&&!show){$('[data-ck]',host).onclick=()=>{let ok=0,all=0;rows.forEach((r,i)=>['t','D','C'].forEach(k=>{const e=$(`[data-c="${i}${k}"]`,host);let v=e.value.trim(),x;if(fmt==='hm'&&/:/.test(v)){const[h,m]=v.split(':');x=+h*60+ +m}else x=numIn(v);const g=same(x,r[k],0.0051);e.classList.toggle('ok',g);e.classList.toggle('no',!g);all++;if(g)ok++}));$('[data-sc]',host).textContent=`${ok} من ${all} صح`};$('[data-sh]',host).onclick=()=>draw(true)}};
   draw(!practice)}
@@ -1347,7 +1378,58 @@ function Exam(host,{mk,key='mock',mins=30,intro='',again='امتحان جديد'
 const FQ=(t,q,o,w)=>({t,q,o,w});
 function Order(host,{items,ask='اضغط العناصر بالترتيب الصحيح'}){let got=[];const draw=()=>{const left=shuffle(items.filter(x=>!got.includes(x)));host.innerHTML=`<p class="small">${ask}</p><ol class="ord-done">${got.map(x=>`<li>${x}</li>`).join('')}</ol><div class="row">${left.map(x=>`<button class="chip ord" data-x="${esc(x)}">${x}</button>`).join('')}</div><div class="fb" aria-live="polite"></div><div class="row"><button class="btn quiet" data-r>من جديد</button></div>`;
   $$('[data-x]',host).forEach(b=>b.onclick=()=>{const x=items.find(y=>esc(y)===esc(b.dataset.x)||y===b.dataset.x);if(x===items[got.length]){got.push(x);draw();if(got.length===items.length){const f=$('.fb',host);f.className='fb ok';f.innerHTML='<b class="h">صح</b>الترتيب كامل.'}}else{const f=$('.fb',host);f.className='fb no';f.innerHTML='<b class="h">غلط</b>ليس هذا التالي.'}});$('[data-r]',host).onclick=()=>{got=[];draw()}};draw()}
-window.__QS={QS,MM1};
+/* ---------- exam table: rows are events, some cells are empty, like the 2024-2025 paper. Every value comes from QS.sim or QS.tandem ---------- */
+const discTxt={FIFO:'FIFO: من يصل أولاً يُخدم أولاً',LIFO:'LIFO: آخر من وصل يُخدم أولاً',LSF:'زمن الخدمة الأكبر يُخدم أولاً',SSF:'زمن الخدمة الأصغر يُخدم أولاً',PRI:'النوع VIP له أولوية، وضمن النوع نفسه FIFO'};
+function ftData(P){const M=x=>`<bdi class="mono fx" dir="ltr">${x}</bdi>`,sys=(b,n)=>`<span class="fsy"><i class="${b?'on':''}"></i>${'<b></b>'.repeat(b+n)}</span>`;
+  if(P.S1){const r=QS.tandem(P),cols=[['clock','Clock'],['st0','Status 1'],['st1','Status 2'],['nq0','Num in Q1'],['nq1','Num in Q2'],['q0','الرتل 1','q'],['q1','الرتل 2','q'],['A','A'],['D0','D1'],['D1','D2'],['nd0','Delayed 1'],['nd1','Delayed 2'],['td0','Total Delay 1'],['td1','Total Delay 2'],['aQ0','Area Q1'],['aQ1','Area Q2']];
+    const rows=r.steps.map((s,i)=>{const v={clock:s.clock,A:s.A};[0,1].forEach(k=>{v['st'+k]=s.st[k];v['nq'+k]=s.q[k].length;v['q'+k]=s.q[k].map(x=>({t:x.t}));v['D'+k]=s.D[k];v['nd'+k]=s.nd[k];v['td'+k]=s.td[k];v['aQ'+k]=s.aQ[k]});
+      const p=r.steps[i-1],ev=s.type==='init'?'بداية':s.type==='arr'?`وصول ${s.id}`:s.type==='end'?'نهاية المحاكاة':`مغادرة ${s.id} من المخدم ${s.k+1}`;let w='';
+      if(!p)w=`كل العدادات صفر. أول وصول ${M(`A = ${fq(s.A)}`)}، والمغادرتان ${M('∞')}، والنهاية ${M(`End = ${fq(s.E)}`)}.`;
+      else{w=`الأصغر بين ${M(`A = ${fq(p.A)}`)}، ${M(`D1 = ${fq(p.D[0])}`)}، ${M(`D2 = ${fq(p.D[1])}`)}، ${M(`End = ${fq(p.E)}`)} هو <b>${fq(s.clock)}</b>. المساحات بالطول القديم: ${[0,1].map(k=>M(`Q${k+1}: ${fq(s.prevAQ[k])} + (${fq(s.clock)} − ${fq(s.prevLast)}) × ${s.prevQ[k]} = ${fq(s.aQ[k])}`)).join('، ')}.`;
+        s.acts.forEach(a=>{w+=' '+(a.act==='queue'?`المخدم ${a.k+1} مشغول ⇐ الزبون ${a.id} ينتظر في الرتل ${a.k+1}.`:a.act==='leave'?`الزبون ${a.id} يخرج من النظام.`:a.act==='idle'?`الرتل ${a.k+1} فارغ ⇐ المخدم ${a.k+1} يصبح فارغاً و ${M(`D${a.k+1} = ∞`)}.`:`الزبون ${a.id} يبدأ عند المخدم ${a.k+1}، تأخيره ${a.from==null?M('0'):M(`${fq(s.clock)} − ${fq(a.from)} = ${fq(a.d)}`)}، و ${M(`D${a.k+1} = ${fq(s.clock)} + ${fq((a.k?P.S2:P.S1)[a.id-1])} = ${fq(s.D[a.k])}`)}.`)});
+        if(s.type==='arr')w+=` الوصول التالي ${M(`A = ${fq(s.A)}`)}.`}
+      return{v,ev,w}});
+    return{cols,rows,data:`${listTxt('A',P.A)}<br>Service 1 = ${P.S1.map(x=>fq(x)).join(', ')}<br>Service 2 = ${P.S2.map(x=>fq(x)).join(', ')}<br>End = ${fq(P.time)}`,
+      fin:[0,1].flatMap(k=>[[`d̂${k+1}`,r.d[k],`Total Delay ${k+1} / Delayed ${k+1} = ${fq(r.td[k])} / ${r.nd[k]}`],[`q̂${k+1}`,r.qh[k],`Area Q${k+1} / T = ${fq(r.aQ[k])} / ${fq(r.T)}`]])}}
+  const r=QS.sim(P),T=QS.r(r.T-(P.t0||0)),cols=[['sys','System','x'],['st','Server Status'],['nq','Num In Q'],['q',P.disc==='LSF'||P.disc==='SSF'?'الرتل: وصول / خدمة':P.disc==='PRI'?'الرتل: وصول (النوع)':'Times of arrivals','q'],['A','A'],['D','D'],['clock','Clock'],['last','Time of last event'],['nd','Number Delayed'],['td','Total Delay'],['aQ','Area under Q(t)']];if(P.aB)cols.push(['aB','Area under B(t)']);
+  const rows=r.steps.map((s,i)=>({v:{sys:sys(s.st[0],s.q.length),st:s.st[0],nq:s.q.length,q:s.q.map(x=>({t:x.t,x:x.s!=null?' / '+fq(x.s):x.p!=null?(x.p===1?' VIP':''):''})),A:s.A,D:s.D[0],clock:s.clock,last:s.last,nd:s.nd,td:s.td,aQ:s.aQ,aB:s.aB[0]},ev:s.type==='init'?'بداية':QS.evName(s),w:stepWhy(r,i,P)}));
+  const fin=[['d̂',r.d,`Total Delay / n = ${fq(r.td)} / ${r.nd}`],['q̂',r.qh,`Area Q / T = ${fq(r.aQ)} / ${fq(T)}`]];if(P.aB)fin.push(['û',r.u[0],`Area B / T = ${fq(r.aB[0])} / ${fq(T)}`]);
+  return{cols,rows,fin,data:`${P.t0?`t0 = ${fq(P.t0)}, `:''}n = ${P.stop.delays}<br>${listTxt('A',P.A)}<br>${listTxt('S',P.S)}${P.disc==='PRI'?'<br>VIP: '+P.pr.map((x,i)=>x===1?i+1:0).filter(Boolean).join(', '):''}`,rule:discTxt[P.disc||'FIFO']}}
+function FillTable(host,{P,gens=[],title='جدول المحاكاة',say=''}){host.classList.add('lab','ftb');let d,blank,mode='some',g=0,own=!!P;
+  const pick=()=>{blank=new Set();const ks=d.cols.filter(c=>c[2]!=='x').map(c=>c[0]);d.rows.forEach((r,i)=>{if(!i)return;if(mode==='all'){ks.forEach(k=>blank.add(i+k));return}
+    shuffle(ks).filter(k=>k!=='last'&&!(k[0]==='q'&&!r.v[k].length)).slice(0,ks.length>12?3:2).forEach(k=>blank.add(i+k))})};
+  const txt=(v,t)=>t==='x'?v:t==='q'?(v.length?v.map(x=>`<span>${fq(x.t)}${x.x||''}</span>`).join('<br>'):'<span class="muted">-</span>'):fq(v);
+  const load=p=>{P=p;d=ftData(P);pick();draw()};
+  const draw=()=>{host.innerHTML=`<div class="lab-h"><span class="ttl">${title}</span><span class="spacer"></span><div class="seg" data-m></div></div>${own&&say?`<p class="small">${say}</p>`:''}${d.rule?`<p class="prose"><b>آلية الرتل:</b> ${d.rule}</p>`:''}<div class="bx-data small" dir="ltr">${d.data}</div>
+    <div class="tw" dir="ltr"><table class="ft" dir="ltr"><thead><tr>${d.cols.map(c=>`<th>${c[1]}</th>`).join('')}<th data-evc hidden>الحدث</th></tr></thead><tbody>${d.rows.map((r,i)=>`<tr data-r="${i}">${d.cols.map(c=>`<td>${blank.has(i+c[0])?`<input data-c="${i}|${c[0]}" autocomplete="off" spellcheck="false" aria-label="${c[1]}، السطر ${i}">`:txt(r.v[c[0]],c[2])}</td>`).join('')}<td data-evc hidden dir="rtl">${r.ev}</td></tr>`).join('')}</tbody></table></div>
+    <div class="pg fin" dir="ltr">${d.fin.map((f,i)=>`<label><span>${f[0]}</span><input data-f="${i}" autocomplete="off"></label>`).join('')}</div>
+    <p class="muted small">اللانهاية: اكتب ∞ أو inf. خانة الرتل: اكتب أزمنة الوصول فقط وبينها مسافة، وإذا الرتل فارغ اكتب -. المتوسطات: 3 خانات عشرية.</p>
+    <div class="row"><button class="btn pri" data-ck>تحقق</button><button class="btn quiet" data-sh>اعرض الحل مع شرح كل سطر</button>${gens.length?'<button class="btn" data-new>أرقام جديدة</button>':''}<span class="small" data-sc role="status"></span></div>${gens.length>1?'<div class="row"><span class="small">آلية السؤال الجديد:</span><div class="seg" data-g></div></div>':''}<div class="bx-why" data-w></div>`;
+    Seg($('[data-m]',host),[['some','متل الورقة'],['all','كل الخانات فارغة']],mode,v=>{mode=v;pick();draw()});
+    if(gens.length>1)Seg($('[data-g]',host),gens.map((x,i)=>[i,x[1]]),g,v=>{g=+v;own=false;load(gens[g][2]())});
+    const nw=$('[data-new]',host);if(nw)nw.onclick=()=>{own=false;load(gens[g][2]())};
+    const W=$('[data-w]',host);
+    $('[data-ck]',host).onclick=()=>{let ok=0,all=0,first=-1,emp=0;$$('[data-c]',host).forEach(e=>{const[i,k]=e.dataset.c.split('|'),v=d.rows[i].v[k];all++;let good;const x=e.value.trim();if(!x){emp++;e.classList.remove('ok','no');return}
+        if(Array.isArray(v)){const a=x==='-'?[]:x.split(/[\s,،]+/).filter(Boolean).map(numIn).sort((p,q)=>p-q),b=v.map(y=>y.t).sort((p,q)=>p-q);good=a.length===b.length&&a.every((y,j)=>same(y,b[j]))}else good=same(numIn(x),v);
+        e.classList.toggle('ok',good);e.classList.toggle('no',!good);if(good)ok++;else if(first<0)first=+i});
+      $$('[data-f]',host).forEach(e=>{all++;const x=e.value.trim();if(!x){emp++;e.classList.remove('ok','no');return}const good=same(numIn(x),d.fin[+e.dataset.f][1],0.0051);e.classList.toggle('ok',good);e.classList.toggle('no',!good);if(good)ok++});
+      $('[data-sc]',host).textContent=`${ok} من ${all} صح${emp?`، و ${emp} فارغة`:''}`;
+      W.innerHTML=first<0?'':`<p><b>أول سطر فيه غلط هو سطر «${d.rows[first].ev}».</b> صلّحه أولاً، لأن الأسطر بعده مبنية عليه:</p><div>${d.rows[first].w}</div>`};
+    $('[data-sh]',host).onclick=()=>{$$('[data-c]',host).forEach(e=>{const[i,k]=e.dataset.c.split('|'),c=d.cols.find(x=>x[0]===k);e.parentNode.innerHTML=`<b class="bad">${txt(d.rows[i].v[k],c[2])}</b>`});$$('[data-evc]',host).forEach(e=>e.hidden=false);$('[data-ck]',host).disabled=true;
+      W.innerHTML=d.rows.map((r,i)=>`<details class="small"><summary>السطر ${i}: ${r.ev}</summary><div>${r.w}</div></details>`).join('')+`<div class="co exam"><span class="t">النتائج</span><div dir="ltr" class="fm">${d.fin.map(f=>`${f[0]} = ${f[2]} = ${fq(f[1])}`).join('<br>')}</div></div>`}};
+  P?load(P):load(gens[0][2]())}
+
+/* ---------- events and lists trainer: pick, check with a reason for each choice, then the answer as written on paper ---------- */
+function EvTrain(host,{items}){host.classList.add('lab','evt');let i=0;
+  const draw=()=>{const x=items[i],box=(k,t)=>`<h4>${t}</h4><div class="evl" data-k="${k}">${x[k].map((o,j)=>`<label class="evo"><input type="checkbox" data-j="${j}"><span>${o[0]}</span><small data-y></small></label>`).join('')}</div>`;
+    host.innerHTML=`<div class="lab-h"><span class="ttl">اختر الأحداث واللوائح</span>${items.length>1?'<div class="seg" data-s></div>':''}</div><p class="prose"><b>السؤال:</b> ${x.q}</p>${box('ev','1. أي من هذه أحداث؟')}${box('li','2. أي من هذه لوائح نحتاجها؟')}
+    <div class="row"><button class="btn pri" data-ck>تحقق مع السبب</button><button class="btn quiet" data-pp>شو بكتب على الورقة؟</button><span class="small" data-sc role="status"></span></div><div data-p></div>`;
+    if(items.length>1)Seg($('[data-s]',host),items.map((y,j)=>[j,y.n]),i,v=>{i=+v;draw()});
+    $('[data-ck]',host).onclick=()=>{let ok=0,all=0;['ev','li'].forEach(k=>x[k].forEach((o,j)=>{const c=$(`[data-k="${k}"] [data-j="${j}"]`,host),l=c.closest('.evo'),g=c.checked===o[1];all++;if(g)ok++;l.classList.toggle('ok',g);l.classList.toggle('no',!g);$('[data-y]',l).innerHTML=(o[1]?'نعم: ':'لا: ')+o[2]}));$('[data-sc]',host).textContent=`${ok} من ${all} صح`};
+    $('[data-pp]',host).onclick=()=>{$('[data-p]',host).innerHTML=`<div class="co exam"><span class="t">الجواب على الورقة</span>${x.paper}</div>`}};
+  draw()}
+
+window.__QS={QS,MM1,ftData};
 
 /* page widgets */
 
