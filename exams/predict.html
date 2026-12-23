@@ -478,7 +478,7 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
   <button class="btn quiet icon" id="bTheme" title="المظهر (T)"></button><button class="btn quiet icon" id="bPrint" title="ورقة المراجعة للطباعة" aria-label="ورقة المراجعة للطباعة"><span data-i="print"></span></button><button class="btn quiet icon" id="bHelp" title="الاختصارات (?)" aria-label="الاختصارات"><span data-i="key"></span></button>
   <div class="prog"><i id="progbar"></i></div></div>
 <div class="content">
-<section class="sec" id="map" data-title="خريطة الصفحة" data-group="ابدأ هنا" data-nomaster><div class="hero"><h1>افهمها من الصفر، ثم درّب حالك على المتوقع</h1><p class="lead">الصفحة مكتوبة لواحد ما فتح المادة أبداً. منمشي بقصة وحدة: <b>حلاق عنده كرسي واحد</b>. كل رمز وقانون بالمادة هو سؤال بسيط عن هالمحل. بعدها أسئلة متوقعة، وكل سؤال معه طريقة التفكير وشو تكتب على الورقة.</p></div><div class="map" id="mapGrid"></div><h3>طريقة الدراسة</h3><ol class="howto"><li><div>اقرأ الأقسام 2 حتى 7 بالترتيب. كلها على نفس مثال الحلاق ونفس الأرقام.</div></li><li><div>بعد كل قسم جاوب «تحقق سريع». إذا غلطت، ارجع لنفس القسم بس.</div></li><li><div>انتقل للأسئلة المتوقعة: حل على ورقة قبل ما تضغط «الحل».</div></li><li><div>آخر شي قدّم الامتحان المتوقع كامل بوقت ساعة.</div></li></ol></section>
+<section class="sec" id="map" data-title="خريطة الصفحة" data-group="ابدأ هنا" data-nomaster><div class="hero"><h1>افهمها من الصفر، ثم درّب حالك على المتوقع</h1><p class="lead">الصفحة مكتوبة لواحد ما فتح المادة أبداً. منمشي بقصة وحدة: <b>حلاق عنده كرسي واحد</b>. كل رمز وقانون بالمادة هو سؤال بسيط عن هالمحل. بعدها أسئلة متوقعة، وكل سؤال معه طريقة التفكير وشو تكتب على الورقة.</p></div><div class="map" id="mapGrid"></div><h3>طريقة الدراسة</h3><ol class="howto"><li><div>اقرأ الأقسام 2 حتى 8 بالترتيب. كلها على نفس مثال الحلاق ونفس الأرقام.</div></li><li><div>بعد كل قسم جاوب «تحقق سريع». إذا غلطت، ارجع لنفس القسم بس.</div></li><li><div>انتقل للأسئلة المتوقعة: حل على ورقة قبل ما تضغط «الحل».</div></li><li><div>آخر شي قدّم الامتحان المتوقع كامل بوقت ساعة.</div></li></ol></section>
 <section class="sec" id="plan" data-title="خطة سريعة: شو أدرس أول؟" data-group="ابدأ هون">
 <div class="sh"><span class="no">01</span><h2>خطة سريعة: شو أدرس أول؟</h2></div>
   <p class="prose">الأسئلة هون <b>توقعات من تأليفنا</b>. بنيناها على الأنماط اللي تكررت بالدورات، وما حدا بيعرف الأسئلة الحقيقية. هدفها إنك تعرف تحل النمط حتى لو تغيرت الأرقام والقصة.</p>
@@ -583,8 +583,39 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
   <p class="small">التفصيل: <a href="../practical/2-hand.html#walk">المحاكاة صندوقاً صندوقاً</a>.</p>
 </section>
 
+<section class="sec" id="sheet" data-title="ورقة وحدة للحفظ" data-group="افهم من الصفر">
+<div class="sh"><span class="no">07</span><h2>ورقة وحدة للحفظ</h2></div>
+  <p class="prose">بعد ما فهمت القصة، هي كل المحاضرتين 1 و 2 بصفحة. شغّل وضع «تسميع»، وحاول تقول الجواب قبل ما تكشفه.</p>
+  <h3>المحاكاة اليدوية بشجرة وحدة</h3>
+  <p class="prose"><b>صفّر كل شي</b>، بعدها كرّر: <b>اختر الأصغر</b> بين A و D، <b>حدّث المساحات</b>، وامشِ بفرع واحد من الأربعة:</p>
+  <div class="tw"><table><thead><tr><th>الحدث</th><th>بفحص</th><th>لقيت</th><th>شو بعمل</th></tr></thead><tbody>
+   <tr><td rowspan="2"><b>وصول</b><br>أول شي: ولّد A التالية</td><td rowspan="2">المخدم</td><td>فارغ</td><td data-answer>شغّله (Status = 1)، تأخيره 0، Number Delayed + 1، احسب D</td></tr>
+   <tr><td>مشغول</td><td data-answer>Num in Q + 1، وخزّن زمن وصوله</td></tr>
+   <tr><td rowspan="2"><b>مغادرة</b></td><td rowspan="2">الرتل</td><td>فيه زبائن</td><td data-answer>Num in Q − 1، احسب تأخيره وزيده على Total Delay، Number Delayed + 1، احسب D</td></tr>
+   <tr><td>فارغ</td><td data-answer>طفّي المخدم (Status = 0)، D = ∞</td></tr></tbody></table></div>
+  <div class="lab" id="ordD"></div>
+  <h3>النظري بعشر أسطر</h3>
+  <div class="tw"><table><thead><tr><th>السؤال</th><th>الجواب</th></tr></thead><tbody>
+   <tr><td>System</td><td data-answer>مجموعة كائنات تتفاعل لتحقيق هدف</td></tr>
+   <tr><td>Entity و Attribute</td><td data-answer>الكائن، وصفته (العميل، ورصيده)</td></tr>
+   <tr><td>State</td><td data-answer>متحولات تصف النظام في لحظة معينة</td></tr>
+   <tr><td>Event</td><td data-answer>أي حدث يغيّر حالة النظام</td></tr>
+   <tr><td>أنواع الـ Model</td><td data-answer>فيزيائي ورياضي</td></tr>
+   <tr><td>محاسن المحاكاة ومساوئها</td><td data-answer>توفر الوقت والتكلفة والأضرار. مساوئها: نسبة خطأ قد تكون مقبولة أو مرفوضة حسب النظام</td></tr>
+   <tr><td>منوصّف نظام الرتل بـ</td><td data-answer>Arrival process، Service process، Queue discipline</td></tr>
+   <tr><td>مقاييس الأداء</td><td data-answer>متوسط العدد في الرتل، متوسط التأخير، متوسط مشغولية المخدم</td></tr>
+   <tr><td><span dir="ltr" class="mono">A/B/m/K/L</span></td><td data-answer>توزيع الوصول، توزيع الخدمة، عدد المخدمات، الطول الأعظمي للرتل، حجم المجتمع. آخر اثنين اختياريات</td></tr>
+   <tr><td>M و Er</td><td data-answer>M أسي (خاصية ماركوفية: لا يحتفظ بالحالة القديمة)، Er توزيع Erlang</td></tr></tbody></table></div>
+  <div class="co warn"><span class="t">انتبه لهالثلاثة، لقيناهم غلط بملخص مكتوب بخط اليد</span><ul>
+   <li>المخدم <b>المشغول 1</b> والفارغ 0. مو العكس.</li>
+   <li>على محور Y: <b>Q(t)</b> عدد الزبائن في الرتل، و <b>B(t)</b> حالة المخدم 0 أو 1. لا تبدّل بينهم.</li>
+   <li>أس التوزيع الطبيعي فيه <b>ناقص</b>: <span dir="ltr" class="mono">e^(−(x − μ)² / 2σ²)</span>.</li></ul></div>
+  <div class="co note"><span class="t">إذا تغيّر السؤال</span>مخدمين؟ زيد بالجدول عمود Status و D لكل مخدم. رتلين؟ زيد عمود رتل وعداداته لكل رتل.</div>
+  <p class="small">التفصيل: <a href="../practical/1-basics.html#terms">التعاريف</a>، <a href="../practical/1-basics.html#kendall">كيندال</a>، <a href="../practical/1-basics.html#dist">التوزيعات</a>، <a href="../practical/2-hand.html#algo">الخوارزمية</a>.</p>
+</section>
+
 <section class="sec" id="drawers" data-title="simlib ببساطة: خزانة فيها 25 درج" data-group="افهم من الصفر">
-<div class="sh"><span class="no">07</span><h2>simlib ببساطة: خزانة فيها 25 درج</h2></div>
+<div class="sh"><span class="no">08</span><h2>simlib ببساطة: خزانة فيها 25 درج</h2></div>
   <p class="prose">simlib هي مكتبة C جاهزة بتوفر علينا كتابة الرتل والأحداث. تخيلها خزانة:</p>
   <div class="tw"><table><thead><tr><th>بـ simlib</th><th>بالخزانة</th></tr></thead><tbody>
    <tr><td class="mono">List</td><td data-answer>درج. في 25 درج، والدرج 25 محجوز للأحداث</td></tr>
@@ -610,7 +641,7 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
 </section>
 
 <section class="sec" id="pq1" data-title="متوقع 1: صحح العبارات الخاطئة (8 علامات)" data-group="أسئلة متوقعة">
-<div class="sh"><span class="no">08</span><h2>متوقع 1: صحح العبارات الخاطئة (8 علامات)</h2></div>
+<div class="sh"><span class="no">09</span><h2>متوقع 1: صحح العبارات الخاطئة (8 علامات)</h2></div>
   <p class="prose">طريقة التفكير: <b>1.</b> ترجم التابع لقصة الخزانة. <b>2.</b> دوّر على الكلمة المفخخة: «جميع»، «فقط»، «عدد»، رقم، أو اسم تابع. <b>3.</b> بدّل الكلمة الغلط بالصح واكتب الجملة كاملة.</p>
   <div class="co exam"><span class="t">شكل الجواب على الورقة</span>خطأ. التصحيح: [نفس الجملة بعد تبديل الكلمة الغلط]. ما تكتفي بكلمة «خطأ»، لأن السؤال بيطلب التصحيح.</div>
   <details class="fix"><summary><h4>1. لإضافة زبون إلى نهاية الرتل نستخدم <span class="en mono">list_file(FIRST, LIST_QUEUE)</span>.</h4></summary><div class="bd"><p><b>التفكير:</b> نهاية الدرج = LAST.</p><p><b>اكتب:</b> خطأ. لإضافة زبون إلى نهاية الرتل نستخدم <span class="mono">list_file(LAST, LIST_QUEUE)</span>.</p></div></details>
@@ -626,7 +657,7 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
 </section>
 
 <section class="sec" id="pq2" data-title="متوقع 2: الأحداث واللوائح (7 علامات)" data-group="أسئلة متوقعة">
-<div class="sh"><span class="no">09</span><h2>متوقع 2: الأحداث واللوائح (7 علامات)</h2></div>
+<div class="sh"><span class="no">10</span><h2>متوقع 2: الأحداث واللوائح (7 علامات)</h2></div>
   <p class="prose">طريقة التفكير: اقرأ القصة وتخيل حالك واقف بالمحل ومعك كاميرا. اسأل ثلاث أسئلة:</p>
   <ol class="prose"><li><b>مين الزبون ومين المخدم؟</b> الزبون بيتحرك وبيستنى. المخدم ثابت وبيشتغل.</li><li><b>ايمت بصوّر؟</b> كل لحظة بيتغير فيها شي هي حدث. بمر عليهم بالترتيب: وصول، مغادرة <b>لكل</b> مخدم، مفاجآت، نهاية بزمن.</li><li><b>كم درج بدي؟</b> درج لكل رتل، درج لكل مخدم، والدرج 25.</li></ol>
   <div class="co warn"><span class="t">كيف بعرف إنه مو حدث؟</span>اسأل: هل إلو موعد خاص فيه؟ «دخول الرتل» و«بدء الخدمة» و«رفض الزبون» بيصيروا <b>جوا</b> لحظة الوصول أو المغادرة، فما منكتبهم أحداث.</div>
@@ -642,7 +673,7 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
 </section>
 
 <section class="sec" id="pq3" data-title="متوقع 3: جدول بأولوية جديدة (15 علامة)" data-group="أسئلة متوقعة">
-<div class="sh"><span class="no">10</span><h2>متوقع 3: جدول بأولوية جديدة (15 علامة)</h2></div>
+<div class="sh"><span class="no">11</span><h2>متوقع 3: جدول بأولوية جديدة (15 علامة)</h2></div>
   <p class="prose">بـ 2025 طلبوا «زمن الخدمة الأكبر أولاً». التغيير الأسهل على المدرّسة هو آلية الرتل، فتدرّب على البقية: الأصغر أولاً، VIP، LIFO. <b>الجدول كله نفسه</b>، وبيتغير سؤال واحد بس: مين بنادي لما يفضى المخدم؟</p>
   <ol class="prose"><li>اكتب أزمنة الوصول كلها على المسودة أول: اجمع A ورا بعض وابدأ من t₀.</li><li>لكل سطر: ضع خط تحت الأصغر بين A و D من السطر السابق. هو الـ Clock الجديد.</li><li>احسب المساحة <b>قبل</b> ما تغير Num in Q.</li><li>طبّق الوصول أو المغادرة.</li><li>وقف لما Number Delayed = n، واحسب المتوسطات.</li></ol>
   <h3>السؤال (أ): زمن الخدمة الأصغر أولاً</h3>
@@ -658,14 +689,14 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
 </section>
 
 <section class="sec" id="pq4" data-title="متوقع 4: مخدمان على التوالي مع زمن نهاية" data-group="أسئلة متوقعة">
-<div class="sh"><span class="no">11</span><h2>متوقع 4: مخدمان على التوالي مع زمن نهاية</h2></div>
+<div class="sh"><span class="no">12</span><h2>متوقع 4: مخدمان على التوالي مع زمن نهاية</h2></div>
   <p class="prose">إجا بـ 2021 وفكرته بتتكرر بسؤال الأحداث. تخيل: بتحلق عند الأول، وبعدها بتروح لواحد ثاني يغسلك شعرك، ولكل واحد كراسي انتظار لحاله.</p>
   <ul class="prose"><li>لائحة الأحداث فيها أربع أرقام: <span class="mono">A</span> و <span class="mono">D1</span> و <span class="mono">D2</span> و <span class="mono">End</span>. دائماً الأصغر.</li><li><b>D1</b> بتعمل شغلتين بنفس اللحظة: <span data-answer>الزبون بيروح للمخدم 2 (أو رتله)، والمخدم 1 بينادي التالي من رتل 1.</span></li><li><b>D2:</b> <span data-answer>الزبون بيطلع نهائياً، والمخدم 2 بينادي من رتل 2.</span></li><li>زمن الوصول للرتل 2 هو <span data-answer>زمن مغادرة المخدم 1، مو زمن دخول النظام. منه منحسب التأخير الثاني.</span></li></ul>
   <div id="ft4"></div>
 </section>
 
 <section class="sec" id="stuck" data-title="إذا علقت بالامتحان" data-group="أسئلة متوقعة">
-<div class="sh"><span class="no">12</span><h2>إذا علقت بالامتحان</h2></div>
+<div class="sh"><span class="no">13</span><h2>إذا علقت بالامتحان</h2></div>
   <div class="tw"><table><thead><tr><th>المشكلة</th><th>شو بتعمل</th></tr></thead><tbody>
    <tr><td>نسيت كيف ببلش الجدول</td><td data-answer>أول سطر كله أصفار. Clock = t₀، A = t₀ + A₁، D = ∞</td></tr>
    <tr><td>نسيت مين الحدث الجاي</td><td data-answer>الأصغر بين A و D بالسطر اللي فوق</td></tr>
@@ -678,7 +709,7 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
 </section>
 
 <section class="sec" id="mock" data-title="الامتحان المتوقع كامل (30 علامة)" data-group="أسئلة متوقعة">
-<div class="sh"><span class="no">13</span><h2>الامتحان المتوقع كامل (30 علامة)</h2></div>
+<div class="sh"><span class="no">14</span><h2>الامتحان المتوقع كامل (30 علامة)</h2></div>
   <p class="prose">نفس تقسيم 2025، والأسئلة من تأليفنا. جهّز ورقة وساعة. كل مرة بتفتح الصفحة بتجي عبارات وأرقام جديدة.</p>
   <h3>السؤال الأول (8): صح أو خطأ، واكتب التصحيح على ورقتك</h3><div id="mk1"></div>
   <h3>السؤال الثاني (7)</h3>
@@ -689,9 +720,30 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
   <h3>السؤال الثالث (15)</h3><div id="mk3"></div>
   <p class="small">بدك أكثر؟ <a href="practice-exam.html#mcq">اختبار مؤتمت</a> أو <a href="papers.html">الدورات الحقيقية محلولة</a>.</p>
 </section>
-<section class="sec" id="why" data-title="أسئلة «علّل» و«اشرح»" data-group="المراجعة"><div class="sh"><span class="no">14</span><h2>أسئلة «علّل» و«اشرح»</h2></div><p class="lead">جاوب بصوتك أولاً، ثم افتح الجواب وقارن.</p><div class="row"><button class="btn" id="whyAll">افتح الكل</button><button class="btn quiet" id="whyNone">أغلق الكل</button></div><div class="why" id="whyList"></div></section>
-<section class="sec" id="quiz" data-title="الاختبار الشامل" data-group="المراجعة"><div class="sh"><span class="no">15</span><h2>الاختبار الشامل</h2></div><p class="lead">«تدريب» يشرح كل جواب فوراً. «امتحان» يعطيك 20 سؤالاً بـ 15 دقيقة بلا مساعدة، وتطلع النتيجة بالآخر مع تحليل لكل قسم.</p><div class="lab" id="quizLab"><div class="lab-h"><div class="seg" id="qzMode"></div><div class="seg" id="qzPool"></div><span class="spacer"></span><button class="btn pri" id="qzStart">ابدأ</button></div><div id="qzBody"><p class="muted">اختر الوضع واضغط «ابدأ». الأزرار 1 إلى 4 تختار الجواب، و Enter ينقلك للسؤال التالي.</p></div></div><p id="qzHistory" class="muted small"></p></section>
-<section class="sec" id="cards" data-title="بطاقات الحفظ" data-group="المراجعة"><div class="sh"><span class="no">16</span><h2>بطاقات الحفظ</h2></div><p class="lead">البطاقة التي تعرفها تنتقل للصندوق التالي وتطلع لك أقل. التي نسيتها ترجع للصندوق الأول.</p><div class="lab deck"><div class="boxes" id="boxes"></div><button class="fc" id="fc" aria-label="اقلب البطاقة"><div class="in"><div class="face front" id="fcF"></div><div class="face back" id="fcB"></div></div></button><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="fcAgain"><kbd>1</kbd>لسا ما حفظتها</button><button class="btn pri" id="fcKnow"><kbd>2</kbd>أعرفها</button></div><p class="muted small" style="text-align:center" id="fcPos"></p><div class="row" style="justify-content:center"><button class="btn quiet" id="fcAll">راجع كل البطاقات</button><button class="btn quiet" id="fcResetBoxes">صفّر الصناديق</button></div></div></section>
+
+<section class="sec" id="notes" data-title="ملخص الملاحظات: ميّز الصح من الغلط" data-group="المراجعة">
+<div class="sh"><span class="no">15</span><h2>ملخص الملاحظات: ميّز الصح من الغلط</h2></div>
+  <p class="prose">آخر شي بتقرأه قبل ما تفوت عالامتحان. غطّي عمود «الصح»، وصلّح الغلط بنفسك.</p>
+  <h3>أغلاط لقيناها بملخص مكتوب بخط اليد</h3>
+  <div class="tw"><table><thead><tr><th>الغلط</th><th>الصح</th><th>كيف بتميّزه</th></tr></thead><tbody>
+   <tr><td class="bad">المخدم 0 مشغول، 1 فارغ</td><td data-answer><b>1 مشغول، 0 فارغ</b></td><td>1 يعني في زبون واحد على الكرسي</td></tr>
+   <tr><td class="bad">محور Y بـ Q(t) هو حالة المخدم، وبـ B(t) هو طول الرتل</td><td data-answer><b>Q(t) عدد الزبائن في الرتل، B(t) حالة المخدم 0 أو 1</b></td><td>Q من Queue، B من Busy</td></tr>
+   <tr><td class="bad">التوزيع الطبيعي بدون إشارة سالب بالأس</td><td data-answer><span dir="ltr" class="mono">e^(−(x − μ)² / 2σ²)</span></td><td>المنحني بينزل كل ما بعدنا عن المتوسط، لهيك في ناقص</td></tr>
+   <tr><td class="bad">Activity و Event نفس الشي</td><td data-answer><b>Activity:</b> عملية تؤدي إلى تغيرات بالنظام (تسليم النقود). <b>Event:</b> الحدث الذي يغيّر حالة النظام (وصول عميل)</td><td>Activity شغل عم ينعمل، Event شي صار</td></tr></tbody></table></div>
+  <h3>أشياء بتشبه بعضها</h3>
+  <div class="tw"><table><thead><tr><th>لا تخلط بين</th><th>الفرق</th></tr></thead><tbody>
+   <tr><td>Aᵢ و tᵢ</td><td data-answer>A الفرق عن اللي قبله (معطى)، و t ساعة الوصول (منجمع)</td></tr>
+   <tr><td>التقسيم على n وعلى T</td><td data-answer>التأخير على n (ناس). العدد والمشغولية على T (وقت)</td></tr>
+   <tr><td>الوصول والمغادرة</td><td data-answer>الوصول بيفحص المخدم، والمغادرة بتفحص الرتل</td></tr>
+   <tr><td>العدد القديم والجديد</td><td data-answer>المساحة بالعدد القديم، وبعدها منكتب العدد الجديد</td></tr>
+   <tr><td>«لمدة 5 ساعات» و«حتى 100 زبون»</td><td data-answer>الأولى إلها حدث نهاية، والثانية لا</td></tr>
+   <tr><td><span class="mono">list_size</span> و <span class="mono">list_rank</span></td><td data-answer>size عدد السجلات، و rank رقم الخاصية للترتيب</td></tr>
+   <tr><td><span class="mono">sampst</span> و <span class="mono">timest</span> و <span class="mono">filest</span></td><td data-answer>للزبائن، للوقت، لطول اللائحة</td></tr></tbody></table></div>
+  <h3>اختبر حالك</h3><div id="tfN"></div>
+</section>
+<section class="sec" id="why" data-title="أسئلة «علّل» و«اشرح»" data-group="المراجعة"><div class="sh"><span class="no">16</span><h2>أسئلة «علّل» و«اشرح»</h2></div><p class="lead">جاوب بصوتك أولاً، ثم افتح الجواب وقارن.</p><div class="row"><button class="btn" id="whyAll">افتح الكل</button><button class="btn quiet" id="whyNone">أغلق الكل</button></div><div class="why" id="whyList"></div></section>
+<section class="sec" id="quiz" data-title="الاختبار الشامل" data-group="المراجعة"><div class="sh"><span class="no">17</span><h2>الاختبار الشامل</h2></div><p class="lead">«تدريب» يشرح كل جواب فوراً. «امتحان» يعطيك 20 سؤالاً بـ 15 دقيقة بلا مساعدة، وتطلع النتيجة بالآخر مع تحليل لكل قسم.</p><div class="lab" id="quizLab"><div class="lab-h"><div class="seg" id="qzMode"></div><div class="seg" id="qzPool"></div><span class="spacer"></span><button class="btn pri" id="qzStart">ابدأ</button></div><div id="qzBody"><p class="muted">اختر الوضع واضغط «ابدأ». الأزرار 1 إلى 4 تختار الجواب، و Enter ينقلك للسؤال التالي.</p></div></div><p id="qzHistory" class="muted small"></p></section>
+<section class="sec" id="cards" data-title="بطاقات الحفظ" data-group="المراجعة"><div class="sh"><span class="no">18</span><h2>بطاقات الحفظ</h2></div><p class="lead">البطاقة التي تعرفها تنتقل للصندوق التالي وتطلع لك أقل. التي نسيتها ترجع للصندوق الأول.</p><div class="lab deck"><div class="boxes" id="boxes"></div><button class="fc" id="fc" aria-label="اقلب البطاقة"><div class="in"><div class="face front" id="fcF"></div><div class="face back" id="fcB"></div></div></button><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="fcAgain"><kbd>1</kbd>لسا ما حفظتها</button><button class="btn pri" id="fcKnow"><kbd>2</kbd>أعرفها</button></div><p class="muted small" style="text-align:center" id="fcPos"></p><div class="row" style="justify-content:center"><button class="btn quiet" id="fcAll">راجع كل البطاقات</button><button class="btn quiet" id="fcResetBoxes">صفّر الصناديق</button></div></div></section>
 </div></div></div>
 
 <div class="ov" id="pal" role="dialog" aria-modal="true" aria-label="بحث"><div class="panel"><input id="palIn" placeholder="ابحث عن فكرة أو أمر" autocomplete="off"><div class="res" id="palRes"></div></div></div>
@@ -737,6 +789,9 @@ quiz:[
 ['ledger','السطر السابق فيه A = 8 و D = 10. الحدث الجاي:',['وصول عند 8','مغادرة عند 10','وصول عند 10','مغادرة عند 8'],0,'الأصغر بين الاثنين.'],
 ['ledger','صارت مغادرة والرتل فاضي. الصح:',['Status = 0 و D = ∞','Status = 1 و D جديدة','Number Delayed + 1','A = ∞'],0,'المخدم بيرتاح.'],
 ['ledger','عند المغادرة، شو بيصير بـ A؟',['ما بتتغير','بتصير ∞','بتنحسب من جديد','بتصير = Clock'],0,'A بتتغير بس لما حدا يوصل.'],
+['sheet','وصول والمخدم مشغول. شو بعمل؟',['Num in Q + 1 وبخزن زمن الوصول','Number Delayed + 1','D = ∞','Status = 0'],0,'بيقعد يستنى، فما بلّش خدمته بعد.'],
+['sheet','B(t) = 1 يعني:',['المخدم مشغول','المخدم فارغ','زبون واحد في الرتل','نهاية المحاكاة'],0,'1 مشغول، 0 فارغ.'],
+['sheet','الحرف m في A/B/m/K/L:',['عدد المخدمات','الطول الأعظمي للرتل','حجم المجتمع','توزيع الخدمة'],0,'الثالث بالترتيب.'],
 ['drawers','بدي أعرف كم زبون بالرتل هلق:',['list_size[1]','list_rank[1]','sampst','event_schedule'],0,'عدد الأوراق بالدرج 1.'],
 ['drawers','بدي أراكم تأخير كل زبون:',['sampst','timest','filest','timing'],0,'رقم لكل واحد من الناس.'],
 ['drawers','تابع بيسحب أقرب حدث من اللائحة 25:',['timing','event_schedule','event_cancel','list_file'],0,'وبيحدّث sim_time.'],
@@ -752,7 +807,10 @@ quiz:[
 ['stuck','أول سطر بالجدول مع t₀ = 2 و A₁ = 0.3: قيمة A',['2.3','0.3','2','∞'],0,'t₀ + A₁.'],
 ['stuck','أول سطر بالجدول: قيمة D',['∞','0','t₀','S₁'],0,'ما في حدا على الكرسي.'],
 ['mock','استراحة فني بتبلش وبتخلص بمواعيد. كم حدث؟',['2','1','0','3'],0,'بداية ونهاية.'],
-['mock','ليش منخزن النوع عند فني الفحص؟',['لنعرف أولويته برتل الإصلاح','لأن كل لائحة بدها خاصيتين','لنحسب زمن الوصول','لأنه نوع الحدث'],0,'الجهاز رايح لرتل ثاني فيه أولوية.']],
+['mock','ليش منخزن النوع عند فني الفحص؟',['لنعرف أولويته برتل الإصلاح','لأن كل لائحة بدها خاصيتين','لنحسب زمن الوصول','لأنه نوع الحدث'],0,'الجهاز رايح لرتل ثاني فيه أولوية.'],
+['notes','الـ Server Status = 0. المخدم:',['فارغ','مشغول','معطّل','فيه زبون واحد'],0,'0 يعني ما في حدا على الكرسي.'],
+['notes','تسليم النقود من الموظف للعميل مثال على:',['Activity','Event','Attribute','Entity'],0,'عملية عم تنعمل. وصول العميل هو Event.'],
+['notes','محور Y بمنحني B(t) بياخد:',['0 أو 1','عدد الزبائن في الرتل','أزمنة الأحداث','عدد المغادرين'],0,'B من Busy: مشغول أو فارغ.']],
 cards:[
 ['A مقابل t','A: الفرق عن اللي قبله (معطى). t: ساعة الوصول = مجموع الـ A'],
 ['D كزمن انتظار','مغادرة اللي قبلي − وصولي، وإذا طلع سالب فهو 0'],
@@ -1492,6 +1550,16 @@ const TFN=[
 ['يمكن تغيير الأعداد العشوائية بين تشغيل وآخر بتغيير الـ seed أو الـ stream.',true,'صح.'],
 ['متوسط التأخير يساوي Total Delay مقسوماً على زمن المحاكاة.',false,'مقسوماً على عدد الزبائن n.']];
 TF($('#tf1'),TFN);TF($('#mk1'),TFN,{n:4});
+Order($('#ordD'),{ask:'مغادرة والرتل فيه زبائن: رتّب الخطوات متل كود mm1.c',items:['أختار الأصغر بين A و D','أحدّث المساحات بالقيم القديمة','أفحص الرتل: فيه زبائن','أنقص Num in Q','أحسب تأخيره وأزيده على Total Delay','أزيد Number Delayed','أحسب D الجديدة']});
+TF($('#tfN'),[
+['إذا كان Server Status يساوي 1 فالمخدم مشغول.',true,'1 مشغول، 0 فارغ.'],
+['محور Y بمنحني Q(t) يمثل حالة المخدم.',false,'يمثل عدد الزبائن في الرتل. حالة المخدم هي B(t).'],
+['منحني B(t) ممكن يوصل للقيمة 3 مع مخدم واحد.',false,'مع مخدم واحد القيمة 0 أو 1 فقط.'],
+['وصول عميل جديد هو Event.',true,'غيّر حالة النظام.'],
+['أس التوزيع الطبيعي فيه إشارة سالب.',true,'المنحني ينزل كلما ابتعدنا عن المتوسط.'],
+['متوسط مشغولية المخدم نقسمه على عدد الزبائن n.',false,'على الزمن T.'],
+['عند المغادرة نفحص الرتل أولاً.',true,'فيه زبائن أو فارغ.'],
+['نحسب المساحة بعدد الرتل بعد تغييره.',false,'بالعدد القديم، قبل التغيير.']]);
 const D25=['25. Event list (الزمن، النوع)',true,'موجودة بكل نظام.'],T1='<div class="tw"><table><thead><tr><th>List</th><th>Attribute 1</th><th>Attribute 2</th></tr></thead><tbody>',tb=r=>T1+r.map(x=>`<tr>${x.map(y=>`<td>${y||'-'}</td>`).join('')}</tr>`).join('')+'<tr><td>25. Event list</td><td>Event time</td><td>Event type</td></tr></tbody></table></div>',ol=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join('')}</ol>`;
 EvTrain($('#ev1'),{items:[
 {n:'إسعاف',q:'عيادة إسعاف فيها طبيب واحد. المرضى نوعين: حالة إسعافية وحالة عادية، والإسعافية بتنخدم أول. كلهم برتل واحد. المحاكاة لمدة 8 ساعات.',
