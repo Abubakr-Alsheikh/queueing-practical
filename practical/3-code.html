@@ -450,6 +450,7 @@ pre.code .ln.mk{background:var(--bad-soft);box-shadow:inset 3px 0 0 var(--bad)}
 .qbc .lb.ar{fill:var(--muted);font-weight:500}
 .qbw{overflow-x:auto}.qbw .qbc{min-width:540px}.fx{white-space:nowrap}
 .qbw{direction:ltr}
+.toa:has(.tsv){height:auto;line-height:16px;padding:2px 0}.toa .tsv{display:block;font-size:10.5px;font-weight:400;color:var(--muted)}
 
 </style>
 </head>
@@ -1297,12 +1298,13 @@ function sim({A,S,t0=0,servers=1,stop={delays:6},disc='FIFO',qlimit=100,svc='cus
     if(type==='end'){snap(info);break}
     if(type==='arr'){const id=Aid;custs[id]={id,t:clock,A:A[id-1]};info.id=id;An=ia<A.length?r(clock+A[ia++]):INF;Aid=id+1;
       const free=st.indexOf(0);
-      if(free<0){q.push({id,t:clock});info.branch='busy';if(q.length>qlimit){err='overflow';snap(info);break}}
+      if(free<0){q.push(disc==='LSF'||disc==='SSF'?{id,t:clock,s:S[id-1]}:{id,t:clock});info.branch='busy';if(q.length>qlimit){err='overflow';snap(info);break}}
       else{const sv=gS(id);if(sv==null){err=`زمن خدمة الزبون ${id} غير معطى`;snap(info);break}tS();
         st[free]=1;inS[free]=id;nd++;Object.assign(custs[id],{start:clock,D:0,S:sv,server:free});D[free]=r(clock+sv);custs[id].C=D[free];info.branch='idle';info.k=free}}
     else{const id=inS[k];custs[id].done=clock;info.id=id;info.k=k;
       if(!q.length){st[k]=0;inS[k]=0;D[k]=INF;info.branch='empty'}
-      else{const x=disc==='LIFO'?q.pop():q.shift(),sv=gS(x.id);if(sv==null){err=`زمن خدمة الزبون ${x.id} غير معطى`;snap(info);break}tS();
+      else{let x;if(disc==='LIFO')x=q.pop();else if(disc==='LSF'||disc==='SSF'){/* longest or shortest service first; a tie goes to the earlier arrival */
+          let b=0;for(let i=1;i<q.length;i++){const a=S[q[i].id-1],o=S[q[b].id-1];if(disc==='LSF'?a>o:a<o)b=i}x=q.splice(b,1)[0]}else x=q.shift();const sv=gS(x.id);if(sv==null){err=`زمن خدمة الزبون ${x.id} غير معطى`;snap(info);break}tS();
         const d=r(clock-x.t);td=r(td+d);nd++;inS[k]=x.id;Object.assign(custs[x.id],{start:clock,D:d,S:sv,server:k});D[k]=r(clock+sv);custs[x.id].C=D[k];
         info.branch='next';info.next=x.id;info.delay=d}}
     snap(info);if(ev>600){err='too long';break}}
@@ -1375,7 +1377,7 @@ function boxHTML(s,p,c,ch){const cls=k=>ch&&ch.has(k)?' chg':'',v=(k,x)=>`<div c
   const circ=(id,t,cl='')=>`<span class="cu ${cl}" title="الزبون ${id}"><small>${id}</small>${fq(t)}</span>`;
   const srv=s.st.map((b,k)=>`<div class="srv ${b?'busy':''}"><span class="sl">${c>1?'Server '+(k+1):'Server'}</span>${b?circ(s.inS[k],p.custs[s.inS[k]].t,'in'):'<span class="muted small">فارغ</span>'}</div>`).join('');
   const ql=s.q.map(x=>circ(x.id,x.t)).join('');
-  const toa=Array.from({length:Math.max(4,s.q.length)},(_,i)=>`<div class="toa${cls('q')}">${s.q[i]?fq(s.q[i].t):''}</div>`).join('');
+  const toa=Array.from({length:Math.max(4,s.q.length)},(_,i)=>`<div class="toa${cls('q')}">${s.q[i]?fq(s.q[i].t)+(s.q[i].s!=null?`<small class="tsv">S ${fq(s.q[i].s)}</small>`:''):''}</div>`).join('');
   const sst=c>1?s.st.map((b,k)=>`<div class="fld">${v('st'+k,b)}<span>Server${k+1}<br>Status</span></div>`).join(''):`<div class="fld">${v('st0',s.st[0])}<span>Server<br>Status</span></div>`;
   const dl=s.D.map((d,k)=>`<div class="el"><b>${c>1?'D'+(k+1):'D'}</b>${v('D'+k,fq(d))}</div>`).join('');
   const ab=s.aB.map((b,k)=>`<div class="fld">${v('aB'+k,fq(b))}<span>Area Under<br>${c>1?`B${k+1}(t)`:'B(t)'}</span></div>`).join('');
@@ -1395,7 +1397,7 @@ function stepWhy(res,k,P){const s=res.steps[k],c=res.servers,p=res.steps[k-1],sn
     if(s.branch==='idle'){path=['وصول','فحص السيرفر','فارغ'];h+=`<p>المخدم${sn(s.k)} <b>فارغ</b> ⇐ تأخير الزبون ${s.id} = 0، ${M(`Number delayed = ${s.nd}`)}، ${M(`Server${sn(s.k)} = 1`)}، و ${M(`D${c>1?s.k+1:''} = ${fq(s.clock)} + S<sub>${s.id}</sub> = ${fq(s.clock)} + ${fq(P.S[s.id-1])} = <b>${fq(s.D[s.k])}</b>`)}.</p>`}
     else{path=['وصول','فحص السيرفر','مشغول'];h+=`<p>${c>1?'كل المخدمات':'المخدم'} <b>مشغول</b> ⇐ ${M(`Number in Queue = ${s.q.length}`)}، ونخزن زمن الوصول ${fq(s.clock)} آخر Time of Arrival. الـ D لا يتغير.</p>`}}
   else if(s.type==='dep'){if(s.branch==='empty'){path=['مغادرة','فحص الرتل','فارغ'];h+=`<p>الرتل <b>فارغ</b> ⇐ ${M(`Server${sn(s.k)} = 0`)} و ${M(`D${c>1?s.k+1:''} = ∞`)}. العدادات لا تتغير.</p>`}
-    else{const x=p.q[0];path=['مغادرة','فحص الرتل','مشغول'];h+=`<p>الرتل <b>فيه زبائن</b> ⇐ أول زبون بالرتل (الزبون ${s.next}، وصل ${fq(x.t)}) يدخل الخدمة:</p><ul><li>تأخيره ${M(`= ${fq(s.clock)} − ${fq(x.t)} = ${fq(s.delay)}`)} ⇐ ${M(`Total delay = ${fq(p.td)} + ${fq(s.delay)} = <b>${fq(s.td)}</b>`)}</li><li>${M(`Number delayed = <b>${s.nd}</b>`)}، ${M(`Number in Queue = <b>${s.q.length}</b>`)} ونزيح الرتل خطوة للأمام.</li><li>${M(`D${c>1?s.k+1:''} = ${fq(s.clock)} + S<sub>${s.next}</sub> = ${fq(s.clock)} + ${fq(P.S[s.next-1])} = <b>${fq(s.D[s.k])}</b>`)}</li></ul>`}}
+    else{const x=p.q.find(y=>y.id===s.next),D=P.disc||'FIFO',who=D==='LIFO'?'آخر زبون دخل الرتل (LIFO)':D==='LSF'?'الزبون صاحب أكبر زمن خدمة بالرتل':D==='SSF'?'الزبون صاحب أصغر زمن خدمة بالرتل':'أول زبون بالرتل';path=['مغادرة','فحص الرتل','مشغول'];h+=`<p>الرتل <b>فيه زبائن</b> ⇐ ${who} (الزبون ${s.next}، وصل ${fq(x.t)}${x.s!=null?`، خدمته ${fq(x.s)}`:''}) يدخل الخدمة:</p><ul><li>تأخيره ${M(`= ${fq(s.clock)} − ${fq(x.t)} = ${fq(s.delay)}`)} ⇐ ${M(`Total delay = ${fq(p.td)} + ${fq(s.delay)} = <b>${fq(s.td)}</b>`)}</li><li>${M(`Number delayed = <b>${s.nd}</b>`)}، ${M(`Number in Queue = <b>${s.q.length}</b>`)} ونشيله من الرتل.</li><li>${M(`D${c>1?s.k+1:''} = ${fq(s.clock)} + S<sub>${s.next}</sub> = ${fq(s.clock)} + ${fq(P.S[s.next-1])} = <b>${fq(s.D[s.k])}</b>`)}</li></ul>`}}
   else h+='<p>حدث نهاية المحاكاة: نحسب المقاييس ونطبع التقرير.</p>';
   if(path.length)h=`<div class="fpath">${['الحدث',...path].map((x,i)=>`<span class="${i===path.length?'on':''}">${x}</span>`).join('<i>←</i>')}</div>`+h;
   if(k===res.steps.length-1){const n=res.nd,T=res.T-(P.t0||0);h+=`<div class="co exam"><span class="t">انتهت المحاكاة${P.stop&&P.stop.delays?` لأن Number delayed = ${n}`:''}</span>

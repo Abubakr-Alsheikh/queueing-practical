@@ -1,0 +1,353 @@
+<script type="application/json" meta>
+{"out":"exams/papers.html","lecture":"qs-papers","group":"قبل الامتحان","title":"الوصفة السريعة والدورات محلولة","short":"الدورات محلولة",
+"desc":"أربع وصفات تحل فيها كل أسئلة الدورات: الأحداث واللوائح، جدول الصناديق، جدول الزبائن، وصح وخطأ simlib. بعدها كل دورة وصلتنا محلولة خطوة خطوة، من 2014 حتى 2025.",
+"h1":"الوصفة السريعة، ثم كل الدورات محلولة",
+"lead":"إذا ما فتحت المادة بعد، ابدأ من هون. الامتحان الكتابي من 30 علامة، وآخر دورة (2024-2025) فيها ثلاثة أسئلة: <b>صح وخطأ simlib</b> (8)، <b>حدد الأحداث واللوائح</b> (7)، و<b>املأ جدول صناديق المحاكاة</b> (15). لكل نوع وصفة قصيرة بخطوات ثابتة، وكل وصفة فيها رابط للشرح المفصل بالصفحات الثانية إذا ضل معك وقت.",
+"howto":["احفظ الوصفات الأربع أولاً (القسم 1 حتى 5). كل وحدة بتاخد 10 دقائق.","بعدها حل الدورات بالترتيب. غطِّ الحل، حل على ورقة، وبعدين افتح «الحل».","إذا علقت بخطوة، اضغط رابط «التفصيل» تحت الوصفة.","آخر شي: بنك صح وخطأ وتمرين الأحداث واللوائح بنهاية الصفحة."],
+"pic":"<svg viewBox='0 0 150 84' aria-hidden='true'><rect x='22' y='10' width='50' height='64' rx='5' class='o'/><path d='M32 26H62M32 38H62M32 50H52' class='p'/><rect x='82' y='10' width='50' height='64' rx='5' class='o'/><path d='M92 30l8 8 16-16' class='p'/></svg>"}
+</script>
+
+<section id="shape" title="شكل الامتحان وخطة الوقت" group="الوصفة السريعة">
+  <p class="prose">نفس المدرّسة ونفس المقرر من سنين، فالأسئلة بتتكرر بنفس القوالب. هي الأنواع اللي إجت بكل الدورات اللي وصلتنا:</p>
+  <div class="tw"><table><thead><tr><th>نوع السؤال</th><th>العلامة (2024-2025)</th><th>إجا بـ</th><th>الوصفة</th></tr></thead><tbody>
+   <tr><td>صح أو خطأ مع تصحيح الخطأ، كله عن توابع <span class="en mono">simlib</span></td><td>8</td><td>2017، 2021، 2025</td><td><a href="#recipe-tf">الوصفة 5</a></td></tr>
+   <tr><td>حدد الزبون والمخدم والأحداث واللوائح وخصائصها لنظام موصوف بالكلام</td><td>7</td><td>2014، 2017، 2020، 2021، 2025</td><td><a href="#recipe-ev">الوصفة 2</a></td></tr>
+   <tr><td>جدول صناديق المحاكاة (System، Event List، Counters) لعدد زبائن معين</td><td>15</td><td>2020، 2021، 2025</td><td><a href="#recipe-box">الوصفة 3</a></td></tr>
+   <tr><td>جدول زبائن (وصول، بدء خدمة، مغادرة، انتظار) مع رسم Q(t) و B(t)</td><td>10 إلى 30 بالدورات القديمة</td><td>2014، 2017، 2021</td><td><a href="#recipe-table">الوصفة 4</a></td></tr>
+  </tbody></table></div>
+  <div class="co memo"><span class="t">للحفظ</span>صح وخطأ = حفظ. أحداث ولوائح = قالب. صناديق = خوارزمية. ثلاثتهم بيتحلوا بنفس الطريقة كل مرة.</div>
+  <div class="co exam"><span class="t">خطة ساعة الامتحان</span><ol class="prose"><li>ابدأ بصح وخطأ (8 علامات، 10 دقائق). جوابك جاهز من الحفظ.</li><li>بعدها الأحداث واللوائح (7 علامات، 10 دقائق). اكتب القالب وعدّله.</li><li>خلي باقي الوقت للجدول (15 علامة). كل صندوق: اختر الحدث، حدّث المساحة، طبّق قاعدة الوصول أو المغادرة.</li><li>آخر 5 دقائق: احسب d̂ و q̂ و û وراجع أول خلية فارغة بالجدول.</li></ol></div>
+  <div class="co warn"><span class="t">انتبه</span>مذاكرة الكود (10 علامات) انلغت السنة الماضية، وصار الكتابي من 30. أسئلة «عدّل الكود» القديمة موجودة بآخر الصفحة للاحتياط فقط.</div>
+</section>
+
+<section id="recipe-ev" title="الوصفة 2: الأحداث واللوائح" group="الوصفة السريعة">
+  <p class="prose">السؤال بيوصفلك نظام بالكلام (محطة وقود، switches، decoder...) وبيطلب الأحداث واللوائح «لإجراء المحاكاة باستخدام <span class="en mono">simlib</span>». هي الوصفة:</p>
+  <ol class="prose">
+   <li><b>الزبون والمخدم:</b> الزبون هو الشي اللي بيوصل وبيستنى (سيارة، Packet، أمر، مقطع معطيات). المخدم هو اللي بيقدم الخدمة (مضخة، switch، CPU، decoder).</li>
+   <li><b>الأحداث:</b> أي شي بيغيّر حالة النظام بلحظة. اكتبها بهالترتيب:
+    <ol><li data-answer>وصول زبون (دائماً).</li><li data-answer>مغادرة: حدث مغادرة لكل مخدم. مخدمين ورا بعض = مغادرة 1 (وهي نفسها وصول للمخدم 2) ومغادرة 2.</li><li data-answer>أي شي بيصير فجأة غير الزبائن: حدوث عطل، انتهاء الإصلاح.</li><li data-answer>نهاية المحاكاة: فقط إذا السؤال حدد زمن (5 ساعات، 1.5 دقيقة). إذا المحاكاة بتوقف بعد n زبون، ما في حدث نهاية.</li></ol></li>
+   <li><b>اللوائح:</b>
+    <ul><li data-answer>لائحة لكل رتل. خصائصها: زمن الوصول للرتل، وأي معلومة بتفرّق بين الزبائن (النوع، زمن الخدمة إذا الأولوية عليه).</li><li data-answer>لائحة لكل مخدم. ما إلها خصائص لازمة: إذا فيها سجل يعني المخدم مشغول (<span class="mono">list_size[2] = 1</span>).</li><li data-answer>اللائحة 25 دائماً = لائحة الأحداث، خاصيتها 1 زمن الحدث وخاصيتها 2 نوع الحدث.</li></ul></li>
+  </ol>
+  <div class="tw"><table><thead><tr><th>List</th><th>Attribute 1</th><th>Attribute 2</th></tr></thead><tbody>
+   <tr><td>1. Queue</td><td>Time of arrival</td><td data-answer>النوع، إذا في أنواع</td></tr>
+   <tr><td>2. Server</td><td>-</td><td>-</td></tr>
+   <tr><td>25. Event list</td><td>Event time</td><td>Event type</td></tr>
+  </tbody></table></div>
+  <div class="co memo"><span class="t">للحفظ</span>الأحداث: وصول، مغادرة لكل مخدم، المفاجآت، النهاية إذا في زمن. اللوائح: رتل، مخدم، 25.</div>
+  <div class="co note"><span class="t">زيادة بتجيب علامة</span>إذا طلب «بنى المعطيات» متل سؤال decoder: زيد جدول <span class="mono">sampst</span> (المتحول 1 = التأخير بالرتل) وجدول <span class="mono">stream</span> (1 = أزمنة الوصول، 2 = أزمنة الخدمة). شوف <a href="#pdec">دورة 2014</a>.</div>
+  <p class="small">التفصيل: <a href="../practical/4-simlib.html#attrs">حدد اللوائح والـ attributes</a>، <a href="../practical/4-simlib.html#lists">بنية simlib: 25 لائحة</a>، <a href="../practical/4-simlib.html#tsprob">مثال الحاسوب المشترك: اللوائح والأحداث</a>.</p>
+</section>
+
+<section id="recipe-box" title="الوصفة 3: جدول الصناديق" group="الوصفة السريعة">
+  <p class="prose">هاد سؤال الـ 15 علامة. كل سطر بالجدول = حدث واحد. بتكرر نفس الأربع خطوات لحتى يوصل <span class="mono">Number delayed</span> للعدد المطلوب:</p>
+  <ol class="prose">
+   <li><b>البداية:</b> <span data-answer>كل العدادات صفر، والساعة t₀ (صفر إذا ما ذكر غيره). <div dir="ltr" class="fm">Clock = t0<br>A = t0 + A1<br>D = ∞</div></span></li>
+   <li><b>اختر الحدث:</b> <span data-answer>الأصغر بين A و D بلائحة الأحداث. إذا تساووا: الوصول أول (متل timing بكود mm1.c).</span></li>
+   <li><b>حدّث المساحات بالقيم القديمة:</b> <span data-answer><div dir="ltr" class="fm">Area Q += (Clock − Last event) × Q_old<br>Area B += (Clock − Last event) × Status_old<br>Last event = Clock</div></span></li>
+   <li><b>طبّق القاعدة:</b>
+    <ul><li><b>وصول:</b> <span data-answer><div dir="ltr" class="fm">A = Clock + A_next</div>المخدم فاضي؟ <div dir="ltr" class="fm">Status = 1<br>Number delayed + 1   (delay = 0)<br>D = Clock + S</div>المخدم مشغول؟ <div dir="ltr" class="fm">Number in Q + 1</div>وخزّن زمن وصوله (ومعه زمن خدمته إذا الأولوية عليه).</span></li>
+    <li><b>مغادرة:</b> <span data-answer>الرتل فاضي؟ <div dir="ltr" class="fm">Status = 0<br>D = ∞</div>فيه زبائن؟ اختار الزبون حسب آلية الرتل، وبعدين: <div dir="ltr" class="fm">delay = Clock − his arrival<br>Total delay += delay<br>Number delayed + 1<br>Number in Q − 1<br>D = Clock + his S</div></span></li></ul></li>
+  </ol>
+  <div class="tw"><table><thead><tr><th>آلية الرتل</th><th>مين بيدخل الخدمة عند المغادرة؟</th><th>إجت بـ</th></tr></thead><tbody>
+   <tr><td>FIFO</td><td>أقدم واحد وصل</td><td>2020، 2021 (switches)</td></tr>
+   <tr><td>LIFO</td><td>آخر واحد وصل</td><td>2021 (المقابلات)</td></tr>
+   <tr><td>الأمر ذو زمن الخدمة الأكبر أولاً</td><td>صاحب أكبر S بالرتل. لهيك بنخزن الوصول والخدمة بالرتل</td><td>2025</td></tr>
+   <tr><td>أولوية نوع (شرطة قبل عامة)</td><td>أقدم واحد من النوع الأعلى</td><td>2017، 2025 (أحداث فقط)</td></tr>
+  </tbody></table></div>
+  <div class="co memo"><span class="t">للحفظ</span>الوصول بيسأل عن المخدم. المغادرة بتسأل عن الرتل. والمساحة دائماً بالقيمة القديمة قبل أي تغيير.</div>
+  <div class="co exam"><span class="t">النتائج بالآخر</span><div dir="ltr" class="fm">d̂ = Total delay / n<br>q̂ = Area Q / T<br>û = Area B / T</div><p class="small">T هو طول المحاكاة: آخر Clock ناقص t₀.</p></div>
+  <p class="small">التفصيل: <a href="../practical/2-hand.html#algo">خوارزمية الـ Hand Simulation</a>، <a href="../practical/2-hand.html#box">الصندوق</a>، <a href="../practical/2-hand.html#walk">المحاكاة صندوقاً صندوقاً</a>، <a href="../practical/2-hand.html#stats">المقاييس النهائية</a>.</p>
+</section>
+
+<section id="recipe-table" title="الوصفة 4: جدول الزبائن و Q(t) و B(t)" group="الوصفة السريعة">
+  <p class="prose">بالدورات القديمة بيعطيك أزمنة وبيطلب جدول «وصول، بدء الخدمة، مغادرة، انتظار» لكل زبون. أربع قوانين بس (مخدم واحد):</p>
+  <div class="tw"><table><thead><tr><th>العمود</th><th>القانون</th></tr></thead><tbody>
+   <tr><td>الوصول tᵢ</td><td data-answer><span dir="ltr" class="mono">tᵢ = tᵢ₋₁ + Aᵢ</span> (اجمع الأزمنة بين الوصول)</td></tr>
+   <tr><td>بدء الخدمة</td><td data-answer>الأكبر بين وصوله ومغادرة اللي قبله (FIFO). بـ LIFO: لما يفضى المخدم بياخد آخر واحد وصل من المنتظرين</td></tr>
+   <tr><td>المغادرة Cᵢ</td><td data-answer>بدء الخدمة + زمن الخدمة Sᵢ</td></tr>
+   <tr><td>الانتظار Dᵢ</td><td data-answer>بدء الخدمة − الوصول</td></tr>
+  </tbody></table></div>
+  <ul class="prose"><li><b>B(t):</b> 1 من بدء خدمة لمغادرة، 0 إذا المخدم فاضي.</li><li><b>Q(t):</b> عدد اللي عم يستنوا بالرتل بدون اللي عم ينخدم. كل زبون انتظاره أكبر من صفر بيعمل «درجة» من وصوله لبدء خدمته.</li><li><b>û</b> = مجموع فترات الانشغال ÷ زمن آخر مغادرة.</li></ul>
+  <div class="co warn"><span class="t">أول وصول</span>إذا قال «كل 20 ميلي ثانية» وما قال متى أول وصول، خذ أول وصول بعد فترة وحدة (t₁ = 20) متل قوانين المحاضرة. حل دورة الإنترنت بلّش من 0، وكل الأزمنة زاحت 20 بس الانتظار نفسه. اكتب فرضيتك بسطر فوق الجدول.</div>
+  <p class="small">التفصيل: <a href="../practical/1-basics.html#laws">القوانين السبعة</a>، <a href="../practical/1-basics.html#qbt">منحنيا Q(t) و B(t)</a>، <a href="../practical/2-hand.html#draw">ارسمهم بنفسك</a>.</p>
+</section>
+
+<section id="recipe-tf" title="الوصفة 5: صح وخطأ simlib" group="الوصفة السريعة">
+  <p class="prose">كل عبارة خاطئة بالدورات فيها نفس الفخاخ. احفظ هالجدول وبتجاوب أي عبارة:</p>
+  <div class="tw"><table><thead><tr><th>التعليمة</th><th>شو بتعمل فعلاً</th></tr></thead><tbody>
+   <tr><td class="mono">event_cancel(event_type)</td><td data-answer>بتحذف <b>أول</b> حدث من هالنوع من لائحة الأحداث 25. مو كل الأحداث، ومو لائحة رقمها event_type</td></tr>
+   <tr><td class="mono">event_schedule(time, type)</td><td data-answer>بتضيف حدث للائحة الأحداث. بديلها: <span class="mono">list_file(INCREASING, LIST_EVENT)</span></td></tr>
+   <tr><td class="mono">list_file(FIRST, list)</td><td data-answer>بتضيف سجل ببداية اللائحة list (من transfer)</td></tr>
+   <tr><td class="mono">list_size[5]</td><td data-answer>عدد السجلات الموجودة حالياً باللائحة 5. مو عدد الـ attributes</td></tr>
+   <tr><td class="mono">list_rank[2] = 3</td><td data-answer>بتحدد بس رقم الخاصية اللي بترتب عليها اللائحة 2. الترتيب نفسه بيصير لما تستخدم <span class="mono">list_file(INCREASING, 2)</span></td></tr>
+   <tr><td class="mono">list_rank[EVENT_LIST] = EVENT_TIME</td><td data-answer>بتنفذ جوا <span class="mono">init_simlib()</span>، مو جوا timing</td></tr>
+   <tr><td class="mono">sampst(value, var)</td><td data-answer>تراكم قيمة جديدة على متحول متقطع (var &gt; 0)</td></tr>
+   <tr><td class="mono">sampst(0.0, -var)</td><td data-answer>ما بتراكم شي: بترجع الإحصائيات النهائية للمتحول var. هيك منحسب متوسط التأخير: <span class="mono">sampst(0.0, -SAMPST_DELAYS)</span></td></tr>
+   <tr><td class="mono">timest(value, var)</td><td data-answer>تراكم قيمة جديدة على متحول مستمر بالنسبة للزمن</td></tr>
+   <tr><td class="mono">filest(list)</td><td data-answer>متوسط عدد السجلات باللائحة عبر الزمن (طول الرتل)، مو متوسط التأخير</td></tr>
+   <tr><td>الأعداد</td><td data-answer>25 لائحة، حتى 10 attributes لكل سجل، و20 مراكم timest (جواب المدرّسة)</td></tr>
+   <tr><td>المولدات</td><td data-answer>بتقدر تولد أعداد مختلفة بكل تشغيل إذا غيرت الـ seed أو الـ stream</td></tr>
+   <tr><td>زمن المحاكاة</td><td data-answer>ما في علاقة بين زمن المحاكاة (sim_time) والزمن اللي بياخده البرنامج ليشتغل. العبارة «لا يوجد علاقة» صح</td></tr>
+  </tbody></table></div>
+  <div class="co memo"><span class="t">للحفظ</span>cancel = أول واحد بس. size = عدد السجلات. rank = رقم الخاصية بس. sampst بسالب = جيب النتيجة.</div>
+  <div class="co exam"><span class="t">طريقة الجواب</span>اكتب «خطأ»، وبعدها العبارة الصحيحة كاملة. مثال: <i>خطأ، التابع <span class="en mono">event_cancel(event_type)</span> يحذف أول حدث من النوع event_type فقط من لائحة الأحداث.</i></div>
+  <p class="small">التفصيل: <a href="../practical/4-simlib.html#aux">list_size و list_rank</a>، <a href="../practical/4-simlib.html#funcs">توابع simlib</a>، <a href="../practical/4-simlib.html#stats">filest و sampst و timest</a>، <a href="../practical/4-simlib.html#seed">الـ stream</a>.</p>
+</section>
+
+<section id="p2025" title="دورة 2024-2025 (نموذج C): الأحدث" group="الدورات محلولة">
+  <p class="prose">آخر دورة، فهي أقرب شي لامتحانك. ثلاث أسئلة.</p>
+  <h3>السؤال الأول (8): صحح العبارات الخاطئة</h3>
+  <details class="fix"><summary><h4>1. التابع <span class="en mono">event_cancel(event_type)</span> يستخدم لحذف جميع الأحداث من النوع event_type من لائحة الأحداث.</h4></summary><div class="bd"><p><b>خطأ.</b> يحذف <b>أول</b> حدث من النوع event_type فقط من لائحة الأحداث (25).</p></div></details>
+  <details class="fix"><summary><h4>2. لإضافة سجل إلى لائحة الأحداث نستخدم التعليمة <span class="en mono">list_file(FIRST, list)</span>.</h4></summary><div class="bd"><p><b>خطأ.</b> نستخدم <span class="mono">event_schedule(time, event_type)</span> أو <span class="mono">list_file(INCREASING, LIST_EVENT)</span>. التعليمة <span class="mono">list_file(FIRST, list)</span> تضيف سجلاً في بداية اللائحة list.</p></div></details>
+  <details class="fix"><summary><h4>3. العدد الأعظمي المسموح للـ Attribute لكل عنصر في List في مكتبة Simlib هو 4.</h4></summary><div class="bd"><p><b>خطأ.</b> العدد الأعظمي 10 attributes.</p></div></details>
+  <details class="fix"><summary><h4>4. تحتوي مكتبة simlib على 25 مراكم من النوع المستمر بالنسبة للزمن timest.</h4></summary><div class="bd"><p><b>خطأ.</b> تحتوي على 20 مراكماً من النوع timest، و25 هو عدد اللوائح. (هذا جواب المدرّسة بدفتر الحل.)</p></div></details>
+  <h3>السؤال الثاني (7): محطة الوقود</h3>
+  <p class="prose">محطة وقود يصل إليها نوعان من السيارات (عامة وشرطة) ويحدد النوع عند الوصول. لكل نوع توزيع خاص لأزمنة ما بين الوصول. النوعان بنفس الرتل FIFO، وسيارات الشرطة إلها أولوية أعلى. ممكن يصير عطل على المضخة بتوزيع احتمالي، فتفرغ المحطة من كل السيارات وما بتستقبل سيارة جديدة لحتى تتصلح. المطلوب: الزبون والمخدم، الأحداث، اللوائح وخصائصها.</p>
+  <details class="fix"><summary><h4>الحل</h4></summary><div class="bd">
+   <p><b>الزبون:</b> السيارة (نوعين: عامة وشرطة). <b>المخدم:</b> المضخة.</p>
+   <p><b>الأحداث:</b></p><ol class="prose"><li>وصول سيارة.</li><li>مغادرة سيارة (انتهاء التعبئة).</li><li>حدوث عطل.</li><li>انتهاء الإصلاح.</li></ol>
+   <div class="tw"><table><thead><tr><th>List</th><th>Attribute 1</th><th>Attribute 2</th></tr></thead><tbody>
+    <tr><td>1. Queue</td><td>Time of arrival</td><td>Type (شرطة أو عامة)</td></tr>
+    <tr><td>2. Server (المضخة)</td><td>-</td><td>-</td></tr>
+    <tr><td>25. Event list</td><td>Event time</td><td>Event type</td></tr></tbody></table></div>
+   <p class="small">ليش النوع خاصية؟ لأن الشرطة بتنخدم أول، فلازم نعرف نوع كل سيارة بالرتل. وعند العطل: منفرّغ الرتل والمخدم، ومنلغي حدث المغادرة بـ <span class="mono">event_cancel</span>، وأي وصول خلال الإصلاح ما بينقبل.</p></div></details>
+  <h3>السؤال الثالث (15): سيرفر بأولوية «زمن الخدمة الأكبر أولاً»</h3>
+  <p class="prose">سيرفر وحيد، الأمر صاحب زمن الخدمة الأكبر بيتخدم أول. <span class="mono">t₀ = 1</span>. منخزن زمن الوصول وزمن الخدمة بالرتل. المطلوب: املأ الجدول حتى يتم تخديم 3 أوامر، واحسب متوسط عدد الأوامر في الرتل ومتوسط التأخير.</p>
+  <div class="tw"><table><thead><tr><th>Order</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody>
+   <tr><td>Aᵢ (sec)</td><td>0.2</td><td>0.1</td><td>0.15</td><td>0.1</td><td>0.4</td><td>0.3</td></tr>
+   <tr><td>Sᵢ (sec)</td><td>0.3</td><td>0.15</td><td>0.2</td><td>0.1</td><td>0.25</td><td>0.8</td></tr></tbody></table></div>
+  <details class="fix"><summary><h4>الجدول كاملاً (الخانات الفارغة بالورقة بالأحمر)</h4></summary><div class="bd">
+   <div class="tw"><table><thead><tr><th>الحدث</th><th>Status</th><th>Num in Q</th><th>الرتل (وصول / خدمة)</th><th>A</th><th>D</th><th>Clock</th><th>Last event</th><th>Number delayed</th><th>Total delay</th><th>Area Q</th></tr></thead><tbody>
+    <tr><td>بداية</td><td>0</td><td>0</td><td>-</td><td>1.2</td><td>∞</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>وصول 1</td><td>1</td><td>0</td><td>-</td><td>1.3</td><td>1.5</td><td><b class="bad">1.2</b></td><td>1.2</td><td>1</td><td>0</td><td>0</td></tr>
+    <tr><td>وصول 2</td><td>1</td><td>1</td><td><span class="mono" dir="ltr">1.3 / 0.15</span></td><td>1.45</td><td>1.5</td><td>1.3</td><td>1.3</td><td><b class="bad">1</b></td><td>0</td><td>0</td></tr>
+    <tr><td>وصول 3</td><td>1</td><td>2</td><td><span class="mono" dir="ltr">1.3 / 0.15</span><br><span class="mono" dir="ltr">1.45 / 0.2</span></td><td><b class="bad">1.55</b></td><td>1.5</td><td>1.45</td><td>1.45</td><td>1</td><td>0</td><td><b class="bad">0.15</b></td></tr>
+    <tr><td>مغادرة 1، يدخل 3</td><td>1</td><td>1</td><td><b class="bad"><span class="mono" dir="ltr">1.3 / 0.15</span></b></td><td>1.55</td><td>1.7</td><td>1.5</td><td>1.5</td><td><b class="bad">2</b></td><td>0.05</td><td>0.25</td></tr>
+    <tr><td>وصول 4</td><td>1</td><td><b class="bad">2</b></td><td><span class="mono" dir="ltr">1.3 / 0.15</span><br><span class="mono" dir="ltr">1.55 / 0.1</span></td><td>1.95</td><td><b class="bad">1.7</b></td><td>1.55</td><td>1.55</td><td>2</td><td><b class="bad">0.05</b></td><td><b class="bad">0.3</b></td></tr>
+    <tr><td>مغادرة 3، يدخل 2</td><td>1</td><td>1</td><td><span class="mono" dir="ltr">1.55 / 0.1</span></td><td>1.95</td><td>1.85</td><td>1.7</td><td>1.7</td><td><b class="bad">3</b></td><td>0.45</td><td><b class="bad">0.6</b></td></tr>
+   </tbody></table></div>
+   <ul class="prose"><li>عند 1.5: بالرتل الأمر 2 (خدمته 0.15) والأمر 3 (خدمته 0.2). الأكبر خدمة هو 3، فبيدخل هو رغم إنه وصل بعد. تأخيره <span class="mono" dir="ltr">1.5 − 1.45 = 0.05</span>.</li><li>عند 1.7: بالرتل 2 (0.15) و 4 (0.1). بيدخل 2، تأخيره <span class="mono" dir="ltr">1.7 − 1.3 = 0.4</span>، فالـ <span class="mono" dir="ltr">Total delay =</span> <span class="mono" dir="ltr">0.05 + 0.4 = 0.45</span>.</li><li>المساحة عند 1.7 = <span class="mono" dir="ltr">0.3 + (1.7 − 1.55) × 2 = 0.6</span>.</li></ul>
+   <div class="co exam"><span class="t">المطلوب 2</span><div dir="ltr" class="fm">d̂(3) = 0.45 / 3 = 0.15 sec<br>q̂(3) = 0.6 / (1.7 − 1) = 0.6 / 0.7 ≈ 0.857</div><p class="small">T = 1.7 − t₀ لأن المحاكاة بلشت عند 1.</p></div></div></details>
+  <h3>جرّبه بالصندوق خطوة خطوة</h3>
+  <div id="bx2025"></div>
+</section>
+
+<section id="p2021" title="دورة 2020-2021 (الفصل الأول): switches" group="الدورات محلولة">
+  <p class="prose">نظام شبكة فيه switchين ورا بعض، لكل واحد رتل FIFO خاص. الـ Packet بتخلص من الأول وبتروح للثاني، وبعد الثاني بتطلع. المحاكاة 1.5 دقيقة.</p>
+  <h3>السؤال الأول (5): الأحداث واللوائح</h3>
+  <details class="fix"><summary><h4>الحل</h4></summary><div class="bd">
+   <p><b>الأحداث:</b></p><ol class="prose"><li>وصول Packet إلى switch 1.</li><li>مغادرة switch 1 (وهي نفسها وصول إلى switch 2).</li><li>مغادرة switch 2 (خروج من النظام).</li><li>نهاية المحاكاة بعد 1.5 دقيقة.</li></ol>
+   <div class="tw"><table><thead><tr><th>List</th><th>Attribute 1</th><th>Attribute 2</th></tr></thead><tbody>
+    <tr><td>1. Queue 1</td><td>Time of arrival</td><td>-</td></tr><tr><td>2. Queue 2</td><td>Time of arrival</td><td>-</td></tr>
+    <tr><td>3. Switch 1</td><td>-</td><td>-</td></tr><tr><td>4. Switch 2</td><td>-</td><td>-</td></tr>
+    <tr><td>25. Event list</td><td>Event time</td><td>Event type</td></tr></tbody></table></div></div></details>
+  <h3>السؤال الثاني (10): محاكاة يدوية لرتلين</h3>
+  <div class="tw"><table><thead><tr><th>Packet</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr></thead><tbody>
+   <tr><td>Inter-Arrive</td><td>0.3</td><td>0.4</td><td>0.2</td><td>0.2</td><td>0.4</td><td>0.3</td><td>0.5</td></tr>
+   <tr><td>Process-Time 1</td><td>0.5</td><td>0.2</td><td>0.3</td><td>0.3</td><td>0.4</td><td>0.1</td><td>0.2</td></tr>
+   <tr><td>Process-Time 2</td><td>0.4</td><td>0.2</td><td>0.3</td><td>0.2</td><td>0.2</td><td>0.2</td><td>0.1</td></tr></tbody></table></div>
+  <p class="prose">نفس الوصفة 3، بس لائحة الأحداث فيها أربعة: <span class="mono">A</span> و <span class="mono">D1</span> و <span class="mono">D2</span> و <span class="mono">End = 1.5</span>. مغادرة switch 1 بتعمل شغلتين: الـ Packet بتروح لـ switch 2 (أو رتله إذا مشغول)، وswitch 1 بياخد التالي من رتله.</p>
+  <details class="fix"><summary><h4>الجدول كاملاً</h4></summary><div class="bd">
+   <div class="tw"><table><thead><tr><th>الحدث</th><th>Clock</th><th>S1</th><th>S2</th><th>Q1</th><th>Q2</th><th>رتل 1</th><th>رتل 2</th><th>A</th><th>D1</th><th>D2</th><th>Nd1</th><th>Nd2</th><th>TD1</th><th>TD2</th><th>Area Q1</th><th>Area Q2</th></tr></thead><tbody>
+    <tr><td>بداية</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td><td></td><td>0.3</td><td>∞</td><td>∞</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>وصول 1</td><td>0.3</td><td>1</td><td>0</td><td>0</td><td>0</td><td></td><td></td><td>0.7</td><td>0.8</td><td>∞</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>وصول 2</td><td>0.7</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0.7</td><td></td><td>0.9</td><td>0.8</td><td>∞</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>مغادرة 1 من S1</td><td>0.8</td><td>1</td><td>1</td><td>0</td><td>0</td><td></td><td></td><td>0.9</td><td>1.0</td><td>1.2</td><td>2</td><td>1</td><td>0.1</td><td>0</td><td>0.1</td><td>0</td></tr>
+    <tr><td>وصول 3</td><td>0.9</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0.9</td><td></td><td>1.1</td><td>1.0</td><td>1.2</td><td>2</td><td>1</td><td>0.1</td><td>0</td><td>0.1</td><td>0</td></tr>
+    <tr><td>مغادرة 2 من S1</td><td>1.0</td><td>1</td><td>1</td><td>0</td><td>1</td><td></td><td>1.0</td><td>1.1</td><td>1.3</td><td>1.2</td><td>3</td><td>1</td><td>0.2</td><td>0</td><td>0.2</td><td>0</td></tr>
+    <tr><td>وصول 4</td><td>1.1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1.1</td><td>1.0</td><td>1.5</td><td>1.3</td><td>1.2</td><td>3</td><td>1</td><td>0.2</td><td>0</td><td>0.2</td><td>0.1</td></tr>
+    <tr><td>مغادرة 1 من S2</td><td>1.2</td><td>1</td><td>1</td><td>1</td><td>0</td><td>1.1</td><td></td><td>1.5</td><td>1.3</td><td>1.4</td><td>3</td><td>2</td><td>0.2</td><td>0.2</td><td>0.3</td><td>0.2</td></tr>
+    <tr><td>مغادرة 3 من S1</td><td>1.3</td><td>1</td><td>1</td><td>0</td><td>1</td><td></td><td>1.3</td><td>1.5</td><td>1.6</td><td>1.4</td><td>4</td><td>2</td><td>0.4</td><td>0.2</td><td>0.4</td><td>0.2</td></tr>
+    <tr><td>مغادرة 2 من S2</td><td>1.4</td><td>1</td><td>1</td><td>0</td><td>0</td><td></td><td></td><td>1.5</td><td>1.6</td><td>1.7</td><td>4</td><td>3</td><td>0.4</td><td>0.3</td><td>0.4</td><td>0.3</td></tr>
+    <tr><td>نهاية المحاكاة</td><td>1.5</td><td colspan="15">المساحات ما بتتغير: آخر حدث كان 1.4 والرتلين فاضيين من 1.4 لـ 1.5.</td></tr>
+   </tbody></table></div>
+   <div class="co exam"><span class="t">المطلوب 3</span><div dir="ltr" class="fm">q̂₁ = 0.4 / 1.5 ≈ 0.267<br>q̂₂ = 0.3 / 1.5 = 0.2<br>d̂₁ = 0.4 / 4 = 0.1<br>d̂₂ = 0.3 / 3 = 0.1</div></div>
+   <ul class="small"><li>الـ Packet 5 بتوصل عند 1.5 بنفس لحظة النهاية. سواء دخلت أو لا، كل الإحصائيات نفسها لأن ما مر وقت.</li><li>ورقة الامتحان فيها عمود واحد «Number Delayed» وعمودين Total Delay. لتحسب متوسط التأخير بكل رتل بدك العددين، فاكتبهم بنفس الخانة: «4 ، 3».</li><li>Q1 بالجدول عند 0.8 صار 0: الـ Packet 2 طلعت من الرتل ودخلت S1 لما S1 فضي.</li></ul></div></details>
+  <h3>السؤال الثالث (5): صح أو خطأ</h3>
+  <details class="fix"><summary><h4>1. تعليمة <span class="en mono">list_size[3]</span> تستخدم لإيجاد عدد اللوائح التي تحوي 3 سجلات.</h4></summary><div class="bd"><p><b>خطأ.</b> تعطي عدد السجلات في اللائحة رقم 3.</p></div></details>
+  <details class="fix"><summary><h4>2. لا يوجد علاقة بين زمن المحاكاة والزمن اللازم لتشغيل المحاكاة.</h4></summary><div class="bd"><p><b>صح.</b></p></div></details>
+  <details class="fix"><summary><h4>3. لترتيب عناصر اللائحة list تصاعدياً نستخدم التعليمة <span class="en mono">list_rank[list] = value</span> فقط.</h4></summary><div class="bd"><p><b>خطأ.</b> نحتاج تعليمتين: <span class="mono">list_rank[list] = value</span> لتحديد رقم الخاصية، و <span class="mono">list_file(INCREASING, list)</span> للإضافة مرتبة.</p></div></details>
+  <details class="fix"><summary><h4>4. تابع <span class="en mono">event_cancel(event_type)</span> يستخدم لحذف جميع الأحداث من النوع event_type من لائحة الأحداث.</h4></summary><div class="bd"><p><b>خطأ.</b> يحذف أول حدث فقط من النوع event_type.</p></div></details>
+  <details class="fix"><summary><h4>5. لا يمكن باستخدام مولدات الأعداد العشوائية توليد أعداد عشوائية مختلفة في كل عملية محاكاة.</h4></summary><div class="bd"><p><b>خطأ.</b> يمكن ذلك بتغيير الـ seed أو الـ stream.</p></div></details>
+</section>
+
+<section id="plifo" title="دورة 2020-2021 (الدورة الأولى): مقابلات LIFO" group="الدورات محلولة">
+  <p class="prose">شركة بدها تقابل 10 مرشحين. الأزمنة بين الوصول من اليسار لليمين: <span class="mono" dir="ltr">11 8 1 3 6 12 10 6 10 6</span>. كل مقابلة 10 وحدات، والرتل LIFO. املأ: customer، arrive، start service، leave، wait.</p>
+  <details class="fix"><summary><h4>الحل</h4></summary><div class="bd">
+   <div class="tw"><table><thead><tr><th>Cust</th><th>Arrive</th><th>Start</th><th>Leave</th><th>Wait</th></tr></thead><tbody>
+    <tr><td>1</td><td>11</td><td>11</td><td>21</td><td>0</td></tr><tr><td>2</td><td>19</td><td>101</td><td>111</td><td>82</td></tr>
+    <tr><td>3</td><td>20</td><td>21</td><td>31</td><td>1</td></tr><tr><td>4</td><td>23</td><td>91</td><td>101</td><td>68</td></tr>
+    <tr><td>5</td><td>29</td><td>31</td><td>41</td><td>2</td></tr><tr><td>6</td><td>41</td><td>41</td><td>51</td><td>0</td></tr>
+    <tr><td>7</td><td>51</td><td>51</td><td>61</td><td>0</td></tr><tr><td>8</td><td>57</td><td>61</td><td>71</td><td>4</td></tr>
+    <tr><td>9</td><td>67</td><td>71</td><td>81</td><td>4</td></tr><tr><td>10</td><td>73</td><td>81</td><td>91</td><td>8</td></tr></tbody></table></div>
+   <ul class="prose"><li>عند 21 فضي المخدم، وكان عم يستنى 2 (وصل 19) و 3 (وصل 20). LIFO ⇐ آخر واحد وصل: 3.</li><li>عند 31 عم يستنى 2 و 4 و 5 ⇐ بيدخل 5 (وصل 29).</li><li>عند 41 بيوصل 6 وبيخلص 5 بنفس اللحظة. الوصول أول، فـ 6 بيدخل الرتل وبيصير هو الأخير ⇐ بيدخل فوراً وانتظاره 0. نفس الشي عند 51 مع 7.</li><li>الزبونين 4 و 2 بيضلوا لآخر شي: انتظارهم 68 و 82. هي عيبة LIFO.</li></ul></div></details>
+  <h3>جرّبه بالصندوق</h3>
+  <div id="bxLifo"></div>
+</section>
+
+<section id="p2020" title="دورة 2019-2020 (نموذج A)" group="الدورات محلولة">
+  <h3>السؤال الأول: محاكاة يدوية حتى تخديم 4 أوامر</h3>
+  <div class="tw"><table><thead><tr><th>Order</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead><tbody>
+   <tr><td>Inter-Arrive (sec)</td><td>0.3</td><td>0.7</td><td>0.8</td><td>0.5</td><td>0.3</td><td>0.2</td></tr>
+   <tr><td>Service-Time (sec)</td><td>1</td><td>0.5</td><td>0.2</td><td>0.3</td><td>0.2</td><td>0.8</td></tr></tbody></table></div>
+  <p class="prose">المطلوب: الصناديق من الحالة الابتدائية حتى يتخدم 4 أوامر، رسم Q(t) و B(t)، ومتوسط عدد الأوامر بالرتل ومتوسط مشغولية المخدم.</p>
+  <details class="fix"><summary><h4>الحل المختصر</h4></summary><div class="bd">
+   <div class="tw"><table><thead><tr><th>i</th><th>tᵢ</th><th>Sᵢ</th><th>Dᵢ</th><th>Cᵢ</th></tr></thead><tbody>
+    <tr><td>1</td><td>0.3</td><td>1</td><td>0</td><td>1.3</td></tr><tr><td>2</td><td>1.0</td><td>0.5</td><td>0.3</td><td>1.8</td></tr>
+    <tr><td>3</td><td>1.8</td><td>0.2</td><td>0</td><td>2.0</td></tr><tr><td>4</td><td>2.3</td><td>0.3</td><td>0</td><td>2.6</td></tr></tbody></table></div>
+   <p class="prose">المحاكاة بتوقف عند 2.3 لما يبلش الأمر 4 خدمته. عند 1.8 في وصول ومغادرة بنفس اللحظة: الوصول أول، فالأمر 3 بيدخل الرتل، وبعدين المغادرة بتاخده فوراً بتأخير صفر.</p>
+   <div class="co exam"><span class="t">النتائج</span><div dir="ltr" class="fm">d̂(4) = 0.3 / 4 = 0.075<br>q̂(4) = 0.3 / 2.3 ≈ 0.13<br>û(4) = 1.7 / 2.3 ≈ 0.739</div></div></div></details>
+  <div id="bx2020"></div>
+  <h3>السؤال الثاني: مخدمين على التوالي، المحاكاة 5 ساعات</h3>
+  <p class="prose">لكل مخدم رتل خاص. أزمنة الوصول أسية، أزمنة الخدمة منتظمة. اللي بيخلص من الأول بيروح للثاني، وبعد الثاني بيطلع. المطلوب: الأحداث.</p>
+  <details class="fix"><summary><h4>الحل</h4></summary><div class="bd"><ol class="prose"><li>وصول زبون للمخدم الأول.</li><li>مغادرة المخدم الأول (= وصول للمخدم الثاني).</li><li>مغادرة المخدم الثاني (خروج من النظام).</li><li>نهاية المحاكاة بعد 5 ساعات.</li></ol><p class="small">اللوائح نفس دورة الـ switches: Queue 1، Queue 2، Server 1، Server 2، و25.</p></div></details>
+</section>
+
+<section id="p2017" title="دورة 2016-2017" group="الدورات محلولة">
+  <p class="prose">السؤال الثاني هو نفسه سؤال محطة الوقود بدورة 2025 (بدون طلب الزبون والمخدم): <a href="#p2025">شوف الحل هناك</a>. السؤال الأول كان تعديل كود Job-Shop على VisualStudio، وهاد من أيام مذاكرة الكود.</p>
+  <h3>السؤال الثالث (5): صح أو خطأ</h3>
+  <details class="fix"><summary><h4>1. لمراكمة قيمة جديدة على متحول متقطع بالنسبة للزمن نستخدم التعليمة <span class="en mono">sampst(0.0, -var)</span>.</h4></summary><div class="bd"><p><b>خطأ.</b> نستخدم <span class="mono">sampst(value, var)</span> مع var &gt; 0. التعليمة <span class="mono">sampst(0.0, -var)</span> ترجع الإحصائيات النهائية فقط.</p></div></details>
+  <details class="fix"><summary><h4>2. لحساب متوسط التأخير في الرتل نستخدم التعليمة <span class="en mono">filest(LIST_QUEUE)</span>.</h4></summary><div class="bd"><p><b>خطأ.</b> نستخدم <span class="mono">sampst(0.0, -SAMPST_DELAYS)</span>. أما <span class="mono">filest(LIST_QUEUE)</span> فتعطي متوسط طول الرتل.</p></div></details>
+  <details class="fix"><summary><h4>3. يتم استدعاء التعليمة <span class="en mono">list_rank[EVENT_LIST] = EVENT_TIME</span> ضمن تابع الـ timing.</h4></summary><div class="bd"><p><b>خطأ.</b> تستدعى ضمن <span class="mono">init_simlib()</span>.</p></div></details>
+  <details class="fix"><summary><h4>4. يستخدم التابع <span class="en mono">event_cancel(3)</span> لإلغاء جميع أحداث اللائحة رقم 3.</h4></summary><div class="bd"><p><b>خطأ.</b> يلغي أول حدث من النوع 3 فقط من لائحة الأحداث (25).</p></div></details>
+  <details class="fix"><summary><h4>5. نستخدم التعليمة <span class="en mono">list_size[5]</span> لإيجاد عدد الـ attributes في اللائحة رقم 5.</h4></summary><div class="bd"><p><b>خطأ.</b> تعطي عدد السجلات الموجودة حالياً في اللائحة 5.</p></div></details>
+</section>
+
+<section id="pnet" title="دورة 2017: مزوّد إنترنت (30 علامة)" group="الدورات محلولة">
+  <p class="prose">مزود بيستقبل طلب كل 20 ميلي ثانية. الطلب الداخلي <span class="mono">in</span> بياخد 2 ميلي ثانية. الخارجي <span class="mono">out</span> بيحتاج 20 زيادة، يعني 22. الطلبات (من اليمين لليسار): <span class="mono" dir="ltr">in, out, out, out, in, out, out, in, out, out</span>. المطلوب: زمن الوصول والخدمة والمغادرة والانتظار لكل طلب، ورسم Q(t) و B(t).</p>
+  <details class="fix"><summary><h4>الحل (أول وصول عند 20)</h4></summary><div class="bd">
+   <div class="tw"><table><thead><tr><th>#</th><th>النوع</th><th>وصول</th><th>خدمة</th><th>بدء</th><th>مغادرة</th><th>انتظار</th></tr></thead><tbody>
+    <tr><td>1</td><td>in</td><td>20</td><td>2</td><td>20</td><td>22</td><td>0</td></tr><tr><td>2</td><td>out</td><td>40</td><td>22</td><td>40</td><td>62</td><td>0</td></tr>
+    <tr><td>3</td><td>out</td><td>60</td><td>22</td><td>62</td><td>84</td><td>2</td></tr><tr><td>4</td><td>out</td><td>80</td><td>22</td><td>84</td><td>106</td><td>4</td></tr>
+    <tr><td>5</td><td>in</td><td>100</td><td>2</td><td>106</td><td>108</td><td>6</td></tr><tr><td>6</td><td>out</td><td>120</td><td>22</td><td>120</td><td>142</td><td>0</td></tr>
+    <tr><td>7</td><td>out</td><td>140</td><td>22</td><td>142</td><td>164</td><td>2</td></tr><tr><td>8</td><td>in</td><td>160</td><td>2</td><td>164</td><td>166</td><td>4</td></tr>
+    <tr><td>9</td><td>out</td><td>180</td><td>22</td><td>180</td><td>202</td><td>0</td></tr><tr><td>10</td><td>out</td><td>200</td><td>22</td><td>202</td><td>224</td><td>2</td></tr></tbody></table></div>
+   <p class="small">حل الدورة المتداول بلّش من 0 وحل 9 طلبات بس: كل أزمنته أقل بـ 20، والانتظار نفسه. الرسم تحت بيمشي لآخر طلب.</p></div></details>
+  <div id="chNet"></div>
+</section>
+
+<section id="pdec" title="دورة 2013-2014: الـ decoder" group="الدورات محلولة">
+  <p class="prose">خط نقل بيبعت مقطع معطيات كل 10 ميكرو ثانية. الـ decoder بيفحص المقطع بـ 1 ميكرو ثانية. إذا فيه خطأ واحد بيحتاج 5 زيادة (المجموع 6)، وإذا أكثر من خطأ بيحتاج 20 زيادة (المجموع 21). المقاطع بتستنى برتل. عدد الأخطاء بأول عشر مقاطع (من اليمين لليسار): <span class="mono" dir="ltr">0, 1, 3, 1, 0, 4, 0, 1, 0, 0</span>. المطلوب: الأزمنة لكل مقطع، B(t)، ونسبة الـ utilization. والسؤال الثاني: بنى المعطيات بـ simlib.</p>
+  <details class="fix"><summary><h4>الحل</h4></summary><div class="bd">
+   <div class="tw"><table><thead><tr><th>#</th><th>أخطاء</th><th>وصول</th><th>خدمة</th><th>مغادرة</th><th>انتظار</th></tr></thead><tbody>
+    <tr><td>1</td><td>0</td><td>10</td><td>1</td><td>11</td><td>0</td></tr><tr><td>2</td><td>1</td><td>20</td><td>6</td><td>26</td><td>0</td></tr>
+    <tr><td>3</td><td>3</td><td>30</td><td>21</td><td>51</td><td>0</td></tr><tr><td>4</td><td>1</td><td>40</td><td>6</td><td>57</td><td>11</td></tr>
+    <tr><td>5</td><td>0</td><td>50</td><td>1</td><td>58</td><td>7</td></tr><tr><td>6</td><td>4</td><td>60</td><td>21</td><td>81</td><td>0</td></tr>
+    <tr><td>7</td><td>0</td><td>70</td><td>1</td><td>82</td><td>11</td></tr><tr><td>8</td><td>1</td><td>80</td><td>6</td><td>88</td><td>2</td></tr>
+    <tr><td>9</td><td>0</td><td>90</td><td>1</td><td>91</td><td>0</td></tr><tr><td>10</td><td>0</td><td>100</td><td>1</td><td>101</td><td>0</td></tr></tbody></table></div>
+   <div class="co exam"><span class="t">utilization</span><div dir="ltr" class="fm">busy = 1 + 6 + (58 − 30) + (88 − 60) + 1 + 1 = 65<br>U = 65 / 101 ≈ 0.64</div></div>
+   <p><b>بنى المعطيات (السؤال الثاني):</b></p>
+   <div class="tw"><table><thead><tr><th>List</th><th>Attribute 1</th><th>Attribute 2</th></tr></thead><tbody><tr><td>1. Queue</td><td>زمن الوصول للرتل</td><td>-</td></tr><tr><td>2. Decoder (server)</td><td>-</td><td>-</td></tr><tr><td>25. Event list</td><td>Event time</td><td>Event type</td></tr></tbody></table></div>
+   <p class="small">sampst: المتحول 1 = التأخير في الرتل. stream: 1 = أزمنة الوصول، 2 = أزمنة الخدمة. رتل واحد ومخدم واحد متل M/M/1.</p></div></details>
+  <div id="chDec"></div>
+</section>
+
+<section id="pcode" title="أسئلة مذاكرة الكود القديمة" group="الدورات محلولة">
+  <p class="prose">هي أسئلة مذاكرة الكود للدفعتين 22 و 23، على كود mm1.c. المذاكرة انلغت، بس الأفكار ممكن تجي كسؤال فهم:</p>
+  <ul class="prose"><li>بدّل التوزيع الأسي <span class="mono">expon</span> بالمنتظم <span class="mono">uniform</span> لزمن الخدمة، والوصول بيضل أسي: <a href="../practical/3-code.html#uniform">مثال 3</a>.</li><li>إذا عدد الزبائن بالرتل أكثر من 5 ما بيدخل، واحسب عددهم <span class="mono">num_balking</span> واطبعه: <a href="../practical/3-code.html#mods">التمرين 4</a>.</li><li>احسب أعظم طول للرتل واطبعه: <a href="../practical/3-code.html#mods">تمارين عدّل الكود</a>.</li><li>تابع <span class="mono">random_integer</span> مع مصفوفة تراكمية: <a href="../practical/3-code.html#roulette">دولاب الحظ</a>.</li><li>احسب الأوامر اللي دخلت على الـ CPU 3 مرات وما خلصت: فكرتها من <a href="../practical/4-simlib.html#ts">نموذج الحاسوب المشترك</a>.</li></ul>
+</section>
+
+<section id="tfdrill" title="تدرّب: بنك صح وخطأ simlib" group="تدرّب">
+  <p class="prose">كل عبارات الدورات ومعها عبارات بنفس الفخاخ. جاوب، وبعدها قول التصحيح بصوت عالي قبل ما تقرأه.</p>
+  <div id="tfp"></div>
+</section>
+
+<section id="evdrill" title="تدرّب: الأحداث واللوائح لأنظمة جديدة" group="تدرّب">
+  <p class="prose">أنظمة من تأليفنا بنفس شكل أسئلة الدورات. حل على ورقة، وبعدين افتح الحل.</p>
+  <details class="fix"><summary><h4>1. مصرف فيه صرّافين، لكل صراف رتل خاص، والزبون بيختار الرتل الأقصر. المحاكاة 8 ساعات.</h4></summary><div class="bd"><p><b>الأحداث:</b> وصول زبون، مغادرة من الصراف 1، مغادرة من الصراف 2، نهاية المحاكاة.</p><p><b>اللوائح:</b> 1. Queue 1 (زمن الوصول)، 2. Queue 2 (زمن الوصول)، 3. Teller 1، 4. Teller 2، 25. Event list (الزمن، النوع). اختيار الرتل الأقصر بيصير بمقارنة <span class="mono">list_size[1]</span> و <span class="mono">list_size[2]</span>.</p></div></details>
+  <details class="fix"><summary><h4>2. طابعة مشتركة بتستقبل ملفات بنوعين: عادي ومستعجل، والمستعجل بيتطبع أول. الطابعة بيخلص ورقها كل فترة وبياخد تبديل الورق وقت، وخلال التبديل الملفات بتضل تستنى.</h4></summary><div class="bd"><p><b>الزبون:</b> الملف. <b>المخدم:</b> الطابعة.</p><p><b>الأحداث:</b> وصول ملف، انتهاء طباعة ملف (مغادرة)، نفاد الورق، انتهاء تبديل الورق.</p><p><b>اللوائح:</b> 1. Queue (زمن الوصول، النوع)، 2. Printer، 25. Event list.</p><p class="small">الفرق عن محطة الوقود: هون الملفات ما بتنحذف عند التوقف، بتضل بالرتل.</p></div></details>
+  <details class="fix"><summary><h4>3. خط إنتاج: القطعة بتمر على آلة قص وبعدها آلة دهان، لكل آلة رتل FIFO. المحاكاة بتوقف بعد ما تطلع 100 قطعة.</h4></summary><div class="bd"><p><b>الأحداث:</b> وصول قطعة لآلة القص، مغادرة آلة القص (= وصول لآلة الدهان)، مغادرة آلة الدهان. <b>ما في</b> حدث نهاية لأن التوقف بعدد القطع.</p><p><b>اللوائح:</b> 1. Queue قص، 2. Queue دهان (زمن الوصول بكل واحد)، 3. آلة القص، 4. آلة الدهان، 25. Event list.</p></div></details>
+</section>
+
+<script data>
+const DATA={
+why:[
+['ليش منحدّث المساحة قبل ما نغيّر Number in Q؟','لأن المساحة بتغطي الفترة من آخر حدث للحدث الحالي، وخلال هالفترة كان عدد الرتل القديم.'],
+['ليش بسؤال 2025 خزنّا زمن الخدمة بالرتل؟','لأن الأولوية لصاحب زمن الخدمة الأكبر، فلازم نعرف زمن خدمة كل أمر عم يستنى لنختار.'],
+['ليش ما في حدث نهاية إذا المحاكاة بتوقف بعد n زبون؟','لأن التوقف بيصير جوا حدث المغادرة لما Number delayed يوصل n، مو بزمن محدد.'],
+['ليش مغادرة المخدم الأول بالـ tandem ما إلها حدث وصول منفصل للمخدم الثاني؟','لأنها نفس اللحظة: الزبون اللي بيطلع من الأول بيوصل للثاني فوراً، فحدث واحد بيعمل الشغلتين.'],
+['ليش filest(LIST_QUEUE) ما بيعطي متوسط التأخير؟','لأنه بيحسب متوسط عدد السجلات باللائحة عبر الزمن (طول الرتل). التأخير مراكم متقطع لكل زبون فبيجي من sampst.']],
+quiz:[
+['shape','آخر دورة (2024-2025) أعطت 15 علامة لـ:',['جدول صناديق المحاكاة','صح وخطأ simlib','الأحداث واللوائح','تعديل الكود'],0,'السؤال الثالث، 15 من 30.'],
+['shape','مذاكرة الكود صارت:',['ملغاة، والامتحان كتابي من 30','10 علامات','نصف الامتحان','سؤال إجباري'],0,'انلغت السنة الماضية.'],
+['recipe-ev','نظام فيه مخدمين على التوالي ومحاكاة لـ 5 ساعات. كم حدث؟',['4','3','2','5'],0,'وصول، مغادرة 1، مغادرة 2، نهاية المحاكاة.'],
+['recipe-ev','متى منضيف حدث «نهاية المحاكاة»؟',['إذا السؤال حدد زمن للمحاكاة','دائماً','إذا في أكثر من مخدم','إذا الرتل LIFO'],0,'إذا التوقف بعدد زبائن ما في حدث نهاية.'],
+['recipe-ev','خصائص لائحة الأحداث 25:',['Event time و Event type','Time of arrival و Type','Service time فقط','ما إلها خصائص'],0,'دائماً هالاثنين.'],
+['recipe-ev','بمحطة الوقود ليش النوع خاصية بلائحة الرتل؟',['لأن الشرطة إلها أولوية بالخدمة','لأن simlib بيطلب خاصيتين','لأن النوع بيحدد زمن العطل','لأنه زمن الوصول'],0,'لازم نعرف نوع كل سيارة عم تستنى.'],
+['recipe-box','عند حدث وصول والمخدم مشغول:',['Number in Q + 1 ونخزن زمن الوصول','Number delayed + 1','D = Clock + S','Total delay يزيد'],0,'الوصول بيسأل عن المخدم.'],
+['recipe-box','وصول ومغادرة بنفس الزمن. مين أول؟',['الوصول','المغادرة','الأقدم','ما بتفرق النتيجة دائماً'],0,'متل timing بـ mm1.c: نوع الحدث الأصغر (الوصول = 1).'],
+['recipe-box','Area Q الجديدة =',['القديمة + (Clock − Last event) × Q القديم','القديمة + Clock × Q الجديد','Q × Clock','Total delay ÷ n'],0,'القيمة القديمة لأنها كانت خلال الفترة.'],
+['recipe-box','مع t₀ = 1 وآخر Clock = 1.7، q̂ =',['Area Q ÷ 0.7','Area Q ÷ 1.7','Area Q ÷ 3','Total delay ÷ 0.7'],0,'T = 1.7 − 1.'],
+['recipe-table','بدء الخدمة بـ FIFO مع مخدم واحد =',['الأكبر بين الوصول ومغادرة اللي قبله','الوصول دائماً','مغادرة اللي قبله دائماً','الوصول + الخدمة'],0,'إذا وصل والمخدم فاضي بيبلش فوراً.'],
+['recipe-table','Q(t) بتعد:',['اللي عم يستنوا بالرتل بدون اللي عم ينخدم','كل الزبائن بالنظام','المخدمين المشغولين','المغادرين'],0,'المخدوم بيدخل بـ B(t).'],
+['recipe-tf','event_cancel(3):',['يحذف أول حدث من النوع 3 من لائحة الأحداث','يحذف كل أحداث اللائحة 3','يحذف كل الأحداث من النوع 3','يحذف اللائحة 3'],0,'أول واحد بس، ومن اللائحة 25.'],
+['recipe-tf','list_size[5]:',['عدد السجلات الحالية باللائحة 5','عدد الـ attributes باللائحة 5','عدد اللوائح فيها 5 سجلات','حجم الخاصية 5'],0,'size = سجلات.'],
+['recipe-tf','متوسط التأخير بالرتل بـ simlib:',['sampst(0.0, -SAMPST_DELAYS)','filest(LIST_QUEUE)','timest(0.0, -1)','list_size[1]'],0,'sampst بسالب بترجع الإحصائيات.'],
+['recipe-tf','list_rank[EVENT_LIST] = EVENT_TIME بتنفذ ضمن:',['init_simlib()','timing()','main بآخرها','event_schedule'],0,'التهيئة.'],
+['recipe-tf','أعظم عدد attributes لسجل بـ simlib:',['10','4','25','20'],0,'25 هو عدد اللوائح.'],
+['recipe-tf','لترتيب لائحة تصاعدياً:',['list_rank لرقم الخاصية + list_file(INCREASING, list)','list_rank بس','list_file(FIRST, list)','event_schedule'],0,'rank بيحدد الخاصية بس.'],
+['p2025','بسؤال 2025 عند 1.5 بالرتل الأمرين 2 (S = 0.15) و 3 (S = 0.2). مين بيدخل؟',['3','2','اللي وصل أول','ولا واحد'],0,'زمن الخدمة الأكبر أولاً.'],
+['p2025','Total delay بآخر جدول 2025:',['0.45','0.05','0.4','0.6'],0,'0.05 + 0.4.'],
+['p2021','بالـ switches، مغادرة switch 1 عند 1.0 والـ switch 2 مشغول. وين بتروح الـ Packet؟',['رتل switch 2','بتطلع من النظام','بترجع لرتل switch 1','بتنحذف'],0,'بتستنى قبل الثاني.'],
+['plifo','بالمقابلات LIFO، عند 21 مين بيدخل؟',['3 (وصل 20)','2 (وصل 19)','4','1'],0,'آخر واحد وصل.'],
+['p2021','بالـ switches، كم لائحة غير لائحة الأحداث؟',['4: رتلين ومخدمين','2','3','1'],0,'Queue 1، Queue 2، Switch 1، Switch 2.'],
+['plifo','عند 41 بيوصل 6 وبيخلص 5. انتظار 6 =',['0','68','4','10'],0,'الوصول أول، فهو آخر واحد بالرتل وبيدخل فوراً.'],
+['plifo','مين أطول واحد انتظر بالـ LIFO؟',['الزبون 2 (82)','الزبون 10','الزبون 4 (68)','الزبون 1'],0,'وصل بكير وضل تحت الكومة.'],
+['p2020','بنموذج A المحاكاة وقفت عند:',['2.3 لما بلش الأمر 4 خدمته','2.6','1.8','2.0'],0,'حتى تخديم 4 أوامر.'],
+['p2020','û بنموذج A =',['1.7 ÷ 2.3','0.3 ÷ 2.3','1.7 ÷ 4','2.3 ÷ 1.7'],0,'المخدم فضي من 2.0 لـ 2.3.'],
+['p2017','بدورة 2017 «متوسط التأخير بالرتل» بيتحسب بـ:',['sampst(0.0, -SAMPST_DELAYS)','filest(LIST_QUEUE)','list_size[1]','timest'],0,'filest للطول.'],
+['p2017','list_rank[EVENT_LIST] = EVENT_TIME بتنفذ ضمن:',['init_simlib()','timing','arrive','report'],0,'التهيئة.'],
+['pnet','الطلب 5 (in) وصل 100 وبلش 106. انتظاره:',['6','2','0','8'],0,'106 − 100.'],
+['pdec','utilization الـ decoder =',['65 ÷ 101','101 ÷ 65','10 ÷ 101','65 ÷ 100'],0,'مجموع الانشغال ÷ آخر مغادرة.'],
+['pcode','مذاكرة الكود اليوم:',['ملغاة، الأفكار ممكن تجي كفهم','10 علامات','إجبارية','بالمخبر'],0,'الامتحان كتابي من 30.'],
+['pcode','بتعديل uniform لزمن الخدمة، الوصول:',['بيضل أسي expon','بيصير uniform','بيصير ثابت','بينحذف'],0,'التعديل على الخدمة بس.'],
+['tfdrill','sampst يطبع:',['4 قيم: متوسط، عدد، أكبر، أصغر','3 قيم','قيمة وحدة','10 قيم'],0,'timest يطبع 3.'],
+['tfdrill','العبارة «لا يوجد علاقة بين زمن المحاكاة والزمن اللازم لتشغيلها»:',['صح','خطأ','صح بس مع simlib','خطأ بس بـ C'],0,'sim_time ساعة النموذج.'],
+['evdrill','خط إنتاج بيوقف بعد 100 قطعة. حدث نهاية المحاكاة؟',['لا، التوقف بالعدد','نعم دائماً','نعم إذا في آلتين','حسب التوزيع'],0,'حدث النهاية بس مع زمن محدد.'],
+['evdrill','مصرف بصرافين ولكل واحد رتل. كم حدث مغادرة؟',['2','1','4','0'],0,'مغادرة لكل مخدم.'],
+['pnet','طلب out بياخد:',['22 ميلي ثانية','20','2','40'],0,'2 فحص + 20 زيادة.'],
+['pdec','مقطع فيه 3 أخطاء بياخد:',['21 ميكرو ثانية','3','6','16'],0,'أكثر من خطأ: 1 + 20.']],
+cards:[
+['وصفة الأحداث','وصول، مغادرة لكل مخدم، المفاجآت (عطل وإصلاح)، نهاية المحاكاة إذا في زمن'],
+['وصفة اللوائح','رتل لكل مخدم (زمن الوصول + النوع)، لائحة لكل مخدم، 25 = أحداث (الزمن، النوع)'],
+['وصفة الصندوق','اختر الأصغر، حدّث المساحات بالقديم، وصول يسأل المخدم، مغادرة تسأل الرتل'],
+['تعادل وصول ومغادرة','الوصول أول'],
+['النتائج','d̂ = TD ÷ n، q̂ = Area Q ÷ T، û = Area B ÷ T، و T = آخر Clock − t₀'],
+['event_cancel(type)','أول حدث من النوع بس، من اللائحة 25'],
+['list_size[i]','عدد السجلات باللائحة i'],
+['list_rank[i] = k','رقم الخاصية للترتيب بس، والترتيب مع list_file(INCREASING, i)'],
+['sampst(0.0, -var)','بترجع الإحصائيات. المراكمة بـ sampst(value, var)'],
+['filest(list)','متوسط عدد السجلات (طول الرتل)'],
+['الأعداد','25 لائحة، 10 attributes، 20 timest'],
+['أولوية زمن الخدمة الأكبر','خزّن الوصول والخدمة بالرتل، وعند المغادرة اختر الأكبر S']]};
+</script>
+
+<script widgets>
+BoxSim($('#bx2025'),{presets:[{n:'دورة 2025',A:[0.2,0.1,0.15,0.1,0.4,0.3],S:[0.3,0.15,0.2,0.1,0.25,0.8],t0:1,stop:{delays:3},disc:'LSF',say:'سيرفر وحيد، الأمر ذو زمن الخدمة الأكبر يُخدم أولاً، t₀ = 1، حتى يتم تخديم 3 أوامر. تحت كل زمن وصول بالرتل مكتوب زمن خدمته.'}]});
+BoxSim($('#bxLifo'),{presets:[{n:'LIFO',A:[11,8,1,3,6,12,10,6,10,6],S:[10,10,10,10,10,10,10,10,10,10],stop:{delays:10},disc:'LIFO',say:'10 مرشحين، كل مقابلة 10، الرتل LIFO.'}]});
+BoxSim($('#bx2020'),{presets:[{n:'نموذج A',A:[0.3,0.7,0.8,0.5,0.3,0.2],S:[1,0.5,0.2,0.3,0.2,0.8],stop:{delays:4},say:'حتى يتم تخديم 4 أوامر.'}]});
+QBChart($('#chNet'),QS.sim({A:Array(10).fill(20),S:[2,22,22,22,2,22,22,2,22,22],stop:{time:224}}));
+QBChart($('#chDec'),QS.sim({A:Array(10).fill(10),S:[1,6,21,6,1,21,1,6,1,1],stop:{time:101}}));
+TF($('#tfp'),[
+['التابع `event_cancel(event_type)` يحذف جميع الأحداث من النوع event_type من لائحة الأحداث.',false,'يحذف أول حدث من هذا النوع فقط.'],
+['التابع `event_cancel(3)` يحذف أول حدث من النوع 3 من لائحة الأحداث 25.',true,'هذا هو الجواب الصحيح لعبارة الدورة.'],
+['لإضافة سجل إلى لائحة الأحداث نستخدم `list_file(FIRST, list)`.',false,'نستخدم `event_schedule(time, event_type)` أو `list_file(INCREASING, LIST_EVENT)`.'],
+['التعليمة `list_file(FIRST, list)` تضيف سجلاً في بداية اللائحة list.',true,'FIRST = البداية.'],
+['العدد الأعظمي للـ Attribute لكل سجل في simlib هو 4.',false,'العدد الأعظمي 10.'],
+['تحتوي simlib على 25 مراكماً من النوع timest.',false,'20 مراكماً timest (جواب المدرّسة)، و25 هو عدد اللوائح.'],
+['تحتوي simlib على 25 لائحة، واللائحة 25 هي لائحة الأحداث.',true,'صح.'],
+['التعليمة `list_size[3]` تعطي عدد اللوائح التي تحوي 3 سجلات.',false,'تعطي عدد السجلات في اللائحة 3.'],
+['التعليمة `list_size[5]` تعطي عدد الـ attributes في اللائحة 5.',false,'تعطي عدد السجلات الحالية في اللائحة 5.'],
+['لا يوجد علاقة بين زمن المحاكاة والزمن اللازم لتشغيل المحاكاة.',true,'زمن المحاكاة ساعة النموذج، مو زمن تشغيل البرنامج.'],
+['لترتيب اللائحة list تصاعدياً تكفي التعليمة `list_rank[list] = value`.',false,'list_rank تحدد رقم الخاصية فقط، ونحتاج `list_file(INCREASING, list)`.'],
+['التعليمة `list_rank[2] = 3` تجعل اللائحة 2 ترتب حسب الخاصية 3.',true,'صح، والترتيب يحصل عند الإضافة بـ INCREASING أو DECREASING.'],
+['لا يمكن توليد أعداد عشوائية مختلفة في كل عملية محاكاة.',false,'يمكن بتغيير الـ seed أو الـ stream.'],
+['لمراكمة قيمة جديدة على متحول متقطع نستخدم `sampst(0.0, -var)`.',false,'نستخدم `sampst(value, var)` مع var > 0.'],
+['التعليمة `sampst(value, var)` تراكم قيمة جديدة على متحول متقطع.',true,'صح.'],
+['التعليمة `timest(value, var)` تراكم قيمة جديدة على متحول مستمر بالنسبة للزمن.',true,'صح.'],
+['لحساب متوسط التأخير في الرتل نستخدم `filest(LIST_QUEUE)`.',false,'نستخدم `sampst(0.0, -SAMPST_DELAYS)`. filest يعطي متوسط طول الرتل.'],
+['التعليمة `list_rank[EVENT_LIST] = EVENT_TIME` تستدعى ضمن تابع timing.',false,'تستدعى ضمن `init_simlib()`.'],
+['التابع timing يسحب أول سجل من اللائحة 25 ويحدث sim_time و next_event_type.',true,'لأن اللائحة 25 مرتبة تصاعدياً.'],
+['timest يطبع 4 قيم و sampst يطبع 3 قيم.',false,'بالعكس: timest 3 قيم (متوسط، أكبر، أصغر) و sampst 4 قيم (متوسط، عدد، أكبر، أصغر).']]);
+</script>

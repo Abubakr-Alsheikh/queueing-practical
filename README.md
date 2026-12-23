@@ -11,6 +11,8 @@
 | 3 | [المحاكاة بلغة C](https://abubakr-alsheikh.github.io/queueing-practical/practical/3-code.html) |
 | 4 | [مكتبة simlib والحاسوب المشترك](https://abubakr-alsheikh.github.io/queueing-practical/practical/4-simlib.html) |
 
+وقتك ضيق؟ ابدأ من [الوصفة السريعة والدورات محلولة](https://abubakr-alsheikh.github.io/queueing-practical/exams/papers.html).
+
 قبل الامتحان: [الملخص والامتحان التجريبي](https://abubakr-alsheikh.github.io/queueing-practical/exams/practice-exam.html). أسئلة الامتحان التجريبي من تأليفنا وليست دورات سابقة.
 
 كل صفحة فيها شرح، ومحاكي صناديق خطوة بخطوة، ورسم Q(t) و B(t)، وتتبع كود mm1.c، وتمارين تفحص حلك، واختبار، وبطاقات حفظ، وقسم للأخطاء الموجودة في الملفات الداعمة. المحاكي مقارن مع تشغيل كود mm1.c الحقيقي بـ gcc. تقدمك يُحفظ في متصفحك فقط.
